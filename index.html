@@ -1504,19 +1504,48 @@ const UX={
  dup:{ko:"같은 웹사이트나 사업자번호로 이미 등록된 회사가 있습니다. 새로 만들지 말고 연결해 주세요.",en:"A company with this website or business number already exists. Please join it instead."},
  coDone:{ko:"회사를 등록했습니다. 내가 이 회사 관리자입니다. 같은 회사 동료는 회사 찾기에서 연결 신청을 하면 됩니다.",en:"Company registered. You are its admin. Colleagues can find it and ask to join."},
  myCos:{ko:"내 회사",en:"My companies"},admin:{ko:"관리자",en:"Admin"},pending:{ko:"승인 대기",en:"Pending"},member:{ko:"직원",en:"Member"},
+ acct:{ko:"내 계정에 저장됩니다. 다른 기기에서 로그인해도 그대로 보입니다.",en:"Saved to your account. It follows you on any device."},
+ needLogin:{ko:"회사 등록과 연결은 구글 로그인 뒤에 할 수 있습니다. 구경은 로그인 없이 계속하셔도 됩니다.",en:"Sign in with Google to register or join a company. You can keep browsing without signing in."},
+ already:{ko:"이미 연결 신청을 했거나 소속된 회사입니다.",en:"You have already asked to join, or you are a member."},
+ reqs:{ko:"연결 신청과 직원",en:"Join requests and members"},approve:{ko:"승인",en:"Approve"},reject:{ko:"거절",en:"Decline"},
+ fail:{ko:"저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.",en:"Could not save. Please try again in a moment."},
  need:{ko:"명함을 주고받으려면 먼저 명찰 정보를 넣어 주세요.",en:"Add your badge details first to swap cards."}};
 const U=k=>ML(UX[k]);
 const dom=u=>{try{u=String(u||"").trim();if(!u)return"";if(!/^https?:/i.test(u))u="https://"+u;return new URL(u).hostname.replace(/^www\./,"").toLowerCase()}catch(e){return""}};
 const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ccOpts=(cur,blank)=>(blank?`<option value="">${U("none")}</option>`:"")+COUNTRIES.map(c=>`<option value="${c[0]}"${c[0]===cur?" selected":""}>${flagE(c[0])} ${LANG==="ko"?c[1]:c[2]}</option>`).join("");
+/* DB 연결 (Supabase messe_ 테이블). 로그인 안 했거나 시험 화면이면 이 기기 저장으로 */
+const DB={on:()=>!!(AUTH.sb&&AUTH.live),
+ async uid(){const u=await AUTH.user();return u?u.id:null},
+ async pushProf(pr){const u=await AUTH.user();if(!u)return false;const tag=pr.tag||"visitor";
+  const r=await AUTH.sb.from("messe_people").upsert({id:u.id,email:pr.email||u.email,name:pr.name||null,title:pr.title||null,company_text:pr.co||null,country:pr.cc||null,nationality:pr.nat||null,phone:pr.phone||null,lang:LANG,primary_role:tag,roles:tag==="visitor"?[]:[tag],prefs:{show_email:!!pr.showE,show_phone:!!pr.showP,show_badge:pr.show!==false},updated_at:new Date().toISOString()});return !r.error},
+ async pull(){const u=await AUTH.user();if(!u)return null;const pr=store.get("prof",{})||{};
+  const r=await AUTH.sb.from("messe_people").select("*").eq("id",u.id).maybeSingle();
+  if(r.data){const p=r.data,f=p.prefs||{};Object.assign(pr,{name:p.name||pr.name,title:p.title||pr.title,co:p.company_text||pr.co,cc:p.country||pr.cc,nat:p.nationality||pr.nat,email:p.email||pr.email,phone:p.phone||pr.phone,tag:p.primary_role||pr.tag,showE:!!f.show_email,showP:!!f.show_phone,show:f.show_badge!==false})}
+  else{if(!pr.email)pr.email=u.email;if(!pr.name)pr.name=(u.user_metadata||{}).full_name||(u.user_metadata||{}).name||"";await DB.pushProf(pr)}
+  const m=await AUTH.sb.from("messe_company_members").select("company_id,role,status,title,messe_companies(name,country)").eq("person_id",u.id);
+  if(m.data)pr.cos=m.data.filter(x=>x.status!=="left"&&x.status!=="rejected").map(x=>({id:x.company_id,name:(x.messe_companies||{}).name||"",cc:(x.messe_companies||{}).country,role:x.role,status:x.status,db:1}));
+  store.set("prof",pr);if(window.VIS&&VIS.meBadge)VIS.meBadge();return pr},
+ async ev(kind,target,meta){try{if(!DB.on())return;let a=store.get("anon",null);if(!a){a=Math.random().toString(36).slice(2,12);store.set("anon",a)}await AUTH.sb.from("messe_events").insert({person_id:await DB.uid(),anon_id:a,kind,target:target||null,meta:meta||null})}catch(e){}}};
+window.DB=DB;
+if(DB.on()){AUTH.sb.auth.onAuthStateChange((e,s)=>{if((e==="SIGNED_IN"||e==="INITIAL_SESSION")&&s)setTimeout(()=>DB.pull(),0)});DB.ev("enter",location.pathname)}
 /* 회사 목록: 지금 박람회에 있는 회사 + 이 기기에서 등록한 회사. DB가 생기면 messe_find_company 로 */
 function knownCos(){const own=store.get("cos",[]);const seen=new Set(own.map(c=>c.name.toLowerCase()));const base=[{id:"daram",name:"DARAM Inc.",name_ko:"다람",domain:"kaisar.us",cc:"KR",kinds:["exhibitor"]}].filter(c=>!seen.has(c.name.toLowerCase()));return own.concat(base)}
 async function findCos(q){q=String(q||"").trim();if(q.length<2)return[];
  if(AUTH.sb){try{const r=await AUTH.sb.rpc("messe_find_company",{q});if(!r.error&&r.data)return r.data.map(c=>({id:c.id,name:c.name,domain:c.domain,cc:c.country,db:1}))}catch(e){}}
  const lq=q.toLowerCase(),d=dom(q),num=q.replace(/[^0-9]/g,"");return knownCos().filter(c=>c.name.toLowerCase().includes(lq)||(c.name_ko||"").includes(q)||(c.name_en||"").toLowerCase().includes(lq)||(d&&c.domain===d)||(num.length>=10&&c.biz===num))}
+function loginAsk(at){const w=el("div","note");w.append(el("span",null,U("needLogin")+" "));if(AUTH.live){const b=el("button","btn",U("login"));b.style.marginLeft="8px";b.onclick=()=>AUTH.login();w.append(b)}at.prepend?at.prepend(w):at.append(w)}
+async function adminBox(bd){const pr=store.get("prof",{});const ad=(pr.cos||[]).filter(c=>c.db&&c.role==="admin"&&c.status==="active");
+ for(const c of ad){const r=await AUTH.sb.rpc("messe_company_requests",{c:c.id});if(r.error||!r.data||!r.data.length)continue;
+  const box=el("div");box.append(el("h3",null,esc(c.name)+" · "+U("reqs")));
+  for(const m of r.data){const row=el("p",null,`${esc(m.name||m.email||"")}${m.title?" · "+esc(m.title):""} · ${U(m.status==="active"?"member":"pending")}`);
+   if(m.status==="pending"){for(const [k,st] of [["approve","active"],["reject","rejected"]]){const b=el("button","btn"+(st==="rejected"?" alt":""),U(k));b.style.marginLeft="8px";
+     b.onclick=async()=>{const q=await AUTH.sb.from("messe_company_members").update({status:st,approved_by:await DB.uid()}).eq("company_id",c.id).eq("person_id",m.person_id);row.textContent=q.error?U("fail"):`${m.name||m.email||""} · ${U(st==="active"?"member":"reject")}`};row.append(b)}}
+   box.append(row)}bd.append(box)}}
 function myPage(){const pr=store.get("prof",{}),bd=openCard(NAME.full,U("my"),[]);
  const acc=el("div","note");bd.append(acc);
  const paintAcc=async()=>{const u=await AUTH.user();if(u){acc.innerHTML=`<b>${esc(u.email||"")}</b> `;const b=el("button","btn alt",U("logout"));b.style.marginLeft="8px";b.onclick=async()=>{await AUTH.logout();paintAcc()};acc.append(b)}else{acc.innerHTML=U("guest")+" ";if(AUTH.live){const b=el("button","btn",U("login"));b.style.marginLeft="8px";b.onclick=()=>AUTH.login();acc.append(b)}else acc.append(el("span","small",U("loginOff")))}};paintAcc();
+ AUTH.user().then(u=>{const n=bd.querySelector("#pfNote");if(u&&n)n.textContent=U("acct");if(u)adminBox(bd)});
  bd.append(el("h3",null,U("me")),el("p","small",U("badgeHelp")));
  const tagSel=["visitor"].concat(TAGK).map(k=>`<option value="${k}"${(pr.tag||"visitor")===k?" selected":""}>${ML(TAGS[k])}</option>`).join("");
  const f=el("form");f.innerHTML=`<label for="pfN">${U("name")}</label><input id="pfN" name="name" required value="${esc(pr.name)}">
@@ -1530,10 +1559,11 @@ function myPage(){const pr=store.get("prof",{}),bd=openCard(NAME.full,U("my"),[]
  <label><input type="checkbox" name="showP" style="width:auto"${pr.showP?" checked":""}> ${U("showP")}</label>
  <label for="pfX">${U("nat")}</label><select id="pfX" name="nat">${ccOpts(pr.nat||"",true)}</select>
  <label><input type="checkbox" name="show" style="width:auto"${pr.show!==false?" checked":""}> ${U("show")}</label>
- <div class="row"><button class="btn">${U("save")}</button></div><p class="small">${U("local")}</p>`;
+ <div class="row"><button class="btn">${U("save")}</button></div><p class="small" id="pfNote">${U("local")}</p>`;
  f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));const np=Object.assign({},pr,{name:d.name.trim(),title:d.title.trim(),tag:d.tag,co:d.co.trim(),cc:d.cc,email:d.email.trim(),phone:d.phone.trim(),showE:!!d.showE,showP:!!d.showP,nat:d.nat,show:!!d.show});
   store.set("prof",np);setBadge({role:np.tag==="exhibitor"?"ex":"by",tag:np.tag,name:np.name,title:np.title,co:np.co,cc:np.cc,email:np.showE?np.email:"",phone:np.showP?np.phone:""});VIS.meBadge&&VIS.meBadge();
-  const ok=el("p","note",U("saved"));f.after(ok);setTimeout(()=>ok.remove(),4000)};
+  const done=ok2=>{const ok=el("p","note",U(ok2?"saved":"fail"));f.after(ok);setTimeout(()=>ok.remove(),4000)};
+  AUTH.user().then(u=>u?DB.pushProf(np).then(done):done(true))};
  bd.append(f);
  const mc=(store.get("prof",{}).cos||[]);if(mc.length){bd.append(el("h3",null,U("myCos")));for(const m of mc)bd.append(el("p",null,`${esc(m.name)} · ${U(m.status==="active"?(m.role==="admin"?"admin":"member"):"pending")}`))}
  const cs=store.get("cards",[]),g=el("div","row");const a2=el("button","btn alt",ML(TXT2.cards)+" ("+cs.length+")");a2.onclick=showCards;g.append(a2);const bk=store.get("book",null);if(bk){const a3=el("button","btn alt",ML(TXT2.booking)+" · "+bk.code);a3.onclick=()=>pickCard();g.append(a3)}bd.append(g)}
@@ -1543,7 +1573,10 @@ function coPage(){const bd=openCard(NAME.full,U("co"),[]);bd.append(el("h3",null
  const addMy=(c,role,status)=>{const pr=store.get("prof",{});pr.cos=(pr.cos||[]).filter(x=>x.id!==c.id).concat([{id:c.id,name:c.name,role,status}]);if(!pr.co)pr.co=c.name;if(!pr.cc&&c.cc)pr.cc=c.cc;store.set("prof",pr);VIS.meBadge&&VIS.meBadge()};
  sf.onsubmit=async e=>{e.preventDefault();res.innerHTML="";const r=await findCos(sf.q.value);if(!r.length){res.append(el("p","small",U("noCo")));return}
   for(const c of r){const d=el("div");d.innerHTML=`<b>${esc(c.name)}</b>${c.name_ko?" · "+esc(c.name_ko):""}<br><span class="small">${c.cc?flagE(isoOf(c.cc))+" "+esc(cName(isoOf(c.cc))):""}${c.domain?" · "+esc(c.domain):""}</span>`;
-   const j=el("button","btn",U("join"));j.style.marginTop="8px";j.onclick=()=>{addMy(c,"member","pending");d.append(el("p","note",U("joined")));j.remove()};d.append(el("br"),j);res.append(d)}};
+   const j=el("button","btn",U("join"));j.style.marginTop="8px";j.onclick=async()=>{if(c.db||DB.on()){const u=await AUTH.user();if(!u){loginAsk(d);return}
+     const r=await AUTH.sb.from("messe_company_members").insert({company_id:c.id,person_id:u.id,role:"member",status:"pending"});
+     if(r.error){d.append(el("p","note",U(r.error.code==="23505"?"already":"fail")));j.remove();return}DB.ev("co_join",c.id)}
+    addMy(c,"member","pending");d.append(el("p","note",U("joined")));j.remove()};d.append(el("br"),j);res.append(d)}};
  nb.onclick=()=>{nb.remove();const f=el("form");const tg=TAGK.map(k=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:4px 12px 4px 0;font-weight:500"><input type="checkbox" name="k_${k}" style="width:auto"${k==="exhibitor"?" checked":""}>${ML(TAGS[k])}</label>`).join("");
   f.innerHTML=`<fieldset><legend>${U("newCo")}</legend>
   <label for="ncN">${U("coName")}</label><input id="ncN" name="name" required>
@@ -1554,9 +1587,14 @@ function coPage(){const bd=openCard(NAME.full,U("co"),[]);bd.append(el("h3",null
   <label>${U("coTags")}</label><div>${tg}</div>
   <label for="ncS">${U("sector")}</label><input id="ncS" name="sector">
   <label for="ncL">${U("line")}</label><input id="ncL" name="line" maxlength="80">
-  <div class="row"><button class="btn">${U("save")}</button></div><p class="small">${U("local")}</p></fieldset>`;bd.append(f);
-  f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));const kinds=TAGK.filter(k=>d["k_"+k]);if(!kinds.length)kinds.push("exhibitor");
-   const dm=dom(d.web),bz=(d.biz||"").replace(/[^0-9]/g,"");const hit=knownCos().find(c=>(dm&&c.domain===dm)||(bz&&c.biz===bz));
+  <div class="row"><button class="btn">${U("save")}</button></div><p class="small">${U(DB.on()?"acct":"local")}</p></fieldset>`;bd.append(f);
+  f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));const kinds=TAGK.filter(k=>d["k_"+k]);if(!kinds.length)kinds.push("exhibitor");
+   const dm=dom(d.web),bz=(d.biz||"").replace(/[^0-9]/g,"");
+   if(DB.on()){const u=await AUTH.user();if(!u){loginAsk(f);return}
+    const r=await AUTH.sb.from("messe_companies").insert({name:d.name.trim(),name_en:(d.name_en||"").trim()||null,domain:dm||null,biz_no:bz||null,website:dm?("https://"+dm):null,country:d.cc,primary_kind:kinds[0],kinds,sector:(d.sector||"").trim()||null,line:(d.line||"").trim()||null,created_by:u.id}).select("id,name,country").single();
+    if(r.error){f.prepend(el("p","note",U(r.error.code==="23505"?"dup":"fail")));return}
+    addMy({id:r.data.id,name:r.data.name,cc:r.data.country},"admin","active");DB.ev("co_create",r.data.id);f.replaceWith(el("p","note",U("coDone")));return}
+   const hit=knownCos().find(c=>(dm&&c.domain===dm)||(bz&&c.biz===bz));
    if(hit){const w=el("p","note",U("dup")+" "+esc(hit.name));f.prepend(w);return}
    const c={id:"local_"+Date.now().toString(36),name:d.name.trim(),name_en:(d.name_en||"").trim(),domain:dm,biz:bz,cc:d.cc,kinds,primary:kinds[0],sector:(d.sector||"").trim(),line:(d.line||"").trim(),at:Date.now()};
    store.set("cos",store.get("cos",[]).concat([c]));addMy(c,"admin","active");f.replaceWith(el("p","note",U("coDone")))}}}
