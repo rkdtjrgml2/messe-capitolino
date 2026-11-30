@@ -57,6 +57,7 @@ function shapeCompany(c: any) {
 // ---------- 도구 ----------
 type Tool = { name: string; title: string; description: string; inputSchema: any; run: (a: any) => Promise<any> };
 
+const SECTORS = ["Wellness & Beauty", "Health & Bio", "Robotics", "Mobility & Energy", "Startups", "Home Appliances", "Mobile & Connectivity", "AI & Software", "Smart Home & IoT", "Gaming & XR", "Other"];
 const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 const tools: Tool[] = [
@@ -68,9 +69,9 @@ const tools: Tool[] = [
       type: "object",
       properties: {
         query: { type: "string", description: "Keywords matched against company name, tagline, about and sector, e.g. 'wellness device', 'cosmetics OEM'." },
-        role: { type: "string", enum: ["exhibitor", "buyer", "distributor", "investor", "media", "partner"], description: "Only companies with this role." },
+        role: { type: "string", enum: ["exhibitor", "buyer", "distributor", "investor", "media", "partner", "influencer"], description: "Only companies with this role." },
         country: { type: "string", description: "ISO 3166 alpha 2 country code, e.g. KR, US, AE." },
-        sector: { type: "string", description: "Sector keyword, e.g. 'medical', 'food'." },
+        sector: { type: "string", enum: SECTORS, description: "Only companies in this industry category, the same categories used on the site." },
         verified_only: { type: "boolean", description: "Only companies the venue has verified." },
         limit: { type: "integer", minimum: 1, maximum: 25, default: 10 },
       },
@@ -85,7 +86,7 @@ const tools: Tool[] = [
       }
       if (a.role) p += `&kinds=cs.${enc(`{${term(a.role)}}`)}`;
       if (a.country) p += `&country=eq.${enc(term(a.country).toUpperCase())}`;
-      if (a.sector) p += `&sector=ilike.${enc(`*${term(a.sector)}*`)}`;
+      if (a.sector && SECTORS.includes(a.sector)) p += `&sector=eq.${enc(a.sector)}`;
       if (a.verified_only) p += `&verified=is.true`;
       const rows = await db(p);
       return { count: rows.length, companies: rows.map(shapeCompany) };
@@ -129,6 +130,7 @@ const tools: Tool[] = [
       properties: {
         query: { type: "string", description: "Keywords matched against product name, summary and category." },
         category: { type: "string", description: "Category keyword." },
+        sector: { type: "string", enum: SECTORS, description: "Only products from companies in this industry category." },
         origin_country: { type: "string", description: "ISO alpha 2 country of origin." },
         certification: { type: "string", description: "Exact certification label, e.g. 'CE', 'FDA', 'KC'." },
         limit: { type: "integer", minimum: 1, maximum: 25, default: 10 },
@@ -142,6 +144,7 @@ const tools: Tool[] = [
         const w = enc(`*${q}*`);
         p += `&or=(name.ilike.${w},name_en.ilike.${w},summary.ilike.${w},category.ilike.${w},subcategory.ilike.${w})`;
       }
+      if (a.sector && SECTORS.includes(a.sector)) p += `&company.sector=eq.${enc(a.sector)}`;
       if (a.category) p += `&category=ilike.${enc(`*${term(a.category)}*`)}`;
       if (a.origin_country) p += `&origin_country=eq.${enc(term(a.origin_country).toUpperCase())}`;
       if (a.certification) p += `&certifications=cs.${enc(`{"${term(a.certification)}"}`)}`;
