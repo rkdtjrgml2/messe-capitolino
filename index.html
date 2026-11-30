@@ -1481,8 +1481,8 @@ function tick(){/* 석희 21시 14분 절대 속도가 느림: 화면이 초당 
  nearT=best;hint.style.display=best&&ov.style.display!=="flex"?"block":"none";if(best)hint.textContent=best.label;
  VIS.tick(dt);adaptQ();R.render(S,cam);requestAnimationFrame(tick)}
 /* 첫 화면 (석희 11/30 19시 45분: 검게 떴다가 1, 2초 멈추는 것 없애기). 로마와 셰이더 준비가 끝날 때까지 로딩 화면을 덮어 두고, 실제 장면이 몇 장 그려진 뒤 부드럽게 걷어냄 */
-let REVEALED=false;function tryReveal(){if(window.__romeReady&&window.__visReady)readyReveal()}window.tryReveal=tryReveal;function readyReveal(){if(REVEALED)return;REVEALED=true;try{R.compile(S,cam)}catch(e){}let n=0;const step=()=>{if(++n<4)return requestAnimationFrame(step);const l=document.getElementById("load");if(!l)return;l.classList.add("out");setTimeout(()=>l.remove(),1000)};requestAnimationFrame(step)}
-setTimeout(readyReveal,15000);VIS.load();tick();setTimeout(loadRome,60);
+let REVEALED=false;/* 석희 11/30 23시 59분 로딩이 너무 오래 걸림: 로마 도시 배경은 기다리지 않고 박람회장이 준비되면 바로 엶. 배경은 입장 화면을 보는 동안 만듦 */function tryReveal(){if(window.__visReady)readyReveal()}window.tryReveal=tryReveal;function readyReveal(){if(REVEALED)return;REVEALED=true;try{R.compile(S,cam)}catch(e){}let n=0;const step=()=>{if(++n<4)return requestAnimationFrame(step);const l=document.getElementById("load");if(!l)return;l.classList.add("out");setTimeout(()=>l.remove(),1000)};requestAnimationFrame(step)}
+setTimeout(readyReveal,15000);VIS.load();tick();{let rl=0;const startRome=()=>{if(rl)return;rl=1;loadRome()};const w=setInterval(()=>{if(REVEALED){clearInterval(w);setTimeout(startRome,700)}},200);setTimeout(startRome,20000)}
 
 /* ===== 마이페이지(개인 정보와 명찰)와 회사 등록. 석희 11/30 22시 41분부터 43분
    처음에는 게스트로 구경, 호기심 생기면 구글 가입, 입력은 강요하지 않고 상단 메뉴에서 바로.
