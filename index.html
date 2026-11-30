@@ -91,6 +91,7 @@ form legend{font:700 14px Georgia,serif;color:var(--red);padding:0 6px}
 }.setrow{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0;text-align:left}.setrow span{opacity:.75;font-weight:400}
 .aiaddr{display:flex;gap:6px;margin:4px 0 12px}.aiaddr input{flex:1;min-width:0;font:12px ui-monospace,monospace;padding:8px;border:1px solid #c9a050;border-radius:8px;background:#fbf7ef;color:#3a2a1a}.aiaddr .btn{margin:0;white-space:nowrap}
 .aistep{display:flex;gap:10px;border-top:1px solid rgba(201,160,80,.4);padding:8px 0;line-height:1.5}.aistep b{min-width:64px;color:#7a1c1c}.aiex{background:#f3ead8;border-radius:8px;padding:8px 10px;margin:10px 0;line-height:1.5}.aiex b{display:block;font-size:12px;color:#7a1c1c}
+img.flg{width:18px;height:13.5px;vertical-align:-2px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><div id="brand">MESSE CAPITOLINO<small id="sub"></small></div><div class="tb"><span class="grp"><button id="bHall"></button><button id="bMap"></button></span><span class="grp"><button id="bPick" class="hot"></button><button id="bFind"></button></span><button id="bMy"></button><button id="bShare"></button><button id="bSnd"></button><button id="bLang">EN</button><button id="bBadge" hidden></button><button id="bCards" hidden></button></div></div>
@@ -162,8 +163,10 @@ const COUNTRIES=[["KR","대한민국","Korea"],["US","미국","USA"],["JP","일�
 const isoOf=cc=>{if(!cc)return"";const u=String(cc).trim();if(/^[A-Za-z]{2}$/.test(u))return u.toUpperCase();const r=COUNTRIES.find(c=>c[2].toLowerCase()===u.toLowerCase()||c[1]===u);return r?r[0]:""};
 const cName=iso=>{const r=COUNTRIES.find(c=>c[0]===iso);return r?(LANG==="ko"?r[1]:r[2]):iso};
 const FLAGOK=(()=>{let v;return()=>{if(v!==undefined)return v;try{const c=document.createElement("canvas");c.width=c.height=32;const x=c.getContext("2d");x.font="28px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";x.textBaseline="top";x.fillText("\u{1F1F0}\u{1F1F7}",0,0);const d=x.getImageData(0,0,32,32).data;v=false;for(let i=0;i<d.length;i+=4)if(d[i+3]>0&&(Math.abs(d[i]-d[i+1])>40||Math.abs(d[i+1]-d[i+2])>40)){v=true;break}}catch(e){v=false}return v}})();/* 윈도우는 국기 이모지를 글자로 보여 줘서, 색이 나오는 기기에서만 국기를 그림 */
+const FLAGC={};const FLAGIMG=(iso,cb)=>{let o=FLAGC[iso];if(!o){o=FLAGC[iso]={im:new Image(),cbs:[]};o.im.onload=()=>{const c=o.cbs;o.cbs=[];c.forEach(f=>{try{f()}catch(e){}})};o.im.src=FLAGSRC(iso)}if(!(o.im.complete&&o.im.naturalWidth)&&cb)o.cbs.push(cb);return o.im};
 const badgeIso=p=>{const cs=(p&&p.cos)||[];const c=cs.find(c=>c.status==="active"&&c.cc)||cs.find(c=>c.cc);return isoOf(c&&c.cc)||isoOf(p&&p.cc)||""};
-const flagE=iso=>iso&&iso.length===2?String.fromCodePoint(...[...iso].map(ch=>127397+ch.charCodeAt(0))):"";
+const FLAGSRC=iso=>"a/flags/"+String(iso).toLowerCase()+".svg";const flagH=iso=>iso?`<img class="flg" src="${FLAGSRC(iso)}" alt="${iso}" onerror="this.remove()">`:"";/* 석희는 윈도우 PC를 주로 써서 이모지 대신 flag-icons SVG (MIT) 를 저장소에 넣어 직접 씀 */
+const flagE=iso=>!FLAGOK()?"":iso&&iso.length===2?String.fromCodePoint(...[...iso].map(ch=>127397+ch.charCodeAt(0))):"";
 const store={get(k,d){try{return JSON.parse(localStorage.getItem("gvx_"+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem("gvx_"+k,JSON.stringify(v))}catch(e){}}};
 /* ---------- 렌더러 ---------- */
 const cv=document.getElementById("c");
@@ -960,7 +963,7 @@ function colorsFor(look){const c={Skin:lin(pick(SKIN)),Hair:lin(pick(HAIR)),Hair
   x.fillStyle="#fbf6ea";x.beginPath();if(x.roundRect)x.roundRect(6,6,548,198,18);else x.rect(6,6,548,198);x.fill();x.strokeStyle=tg.c;x.lineWidth=5;x.stroke();
   x.save();x.beginPath();if(x.roundRect)x.roundRect(6,6,548,46,[18,18,0,0]);else x.rect(6,6,548,46);x.clip();x.fillStyle=tg.c;x.fillRect(6,6,548,46);x.restore();
   x.fillStyle="#fff6df";x.font="800 26px system-ui";x.textAlign="left";x.textBaseline="middle";x.fillText(ML(tg).toUpperCase(),24,30);
-  {const fe=iso&&FLAGOK()?flagE(iso):"",lab=iso?(fe?fe+" ":"")+iso:"🌐";x.font="800 24px system-ui,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji'";const w=x.measureText(lab).width+22;x.fillStyle="#fff6df";x.beginPath();if(x.roundRect)x.roundRect(530-w,14,w,32,8);else x.rect(530-w,14,w,32);x.fill();x.fillStyle=tg.c;x.textAlign="center";x.fillText(lab,530-w/2,31)}
+  {const im=iso?FLAGIMG(iso,()=>{if(parent.parent)badge(parent,p)}):null,ready=im&&im.complete&&im.naturalWidth>0,lab=iso||"🌐";x.font="800 24px system-ui,'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji'";const fw=ready?40:0,w=x.measureText(lab).width+22+fw;x.fillStyle="#fff6df";x.beginPath();if(x.roundRect)x.roundRect(530-w,14,w,32,8);else x.rect(530-w,14,w,32);x.fill();if(ready){x.drawImage(im,530-w+10,19,32,24);x.strokeStyle="rgba(0,0,0,.25)";x.lineWidth=1;x.strokeRect(530-w+10,19,32,24)}x.fillStyle=tg.c;x.textAlign="center";x.fillText(lab,530-w+fw+(w-fw)/2,31)}
   const fit=(t,f,mw)=>{x.font=f;t=String(t||"");while(t&&x.measureText(t).width>mw)t=t.slice(0,-1);return t};
   x.textAlign="left";x.fillStyle="#1d1712";x.fillText(fit(p.name,"800 44px 'Noto Sans KR',system-ui",510),24,96);
   x.fillStyle="#5a4a3a";x.fillText(fit(p.title,"500 26px 'Noto Sans KR',system-ui",510),24,138);
@@ -1678,7 +1681,7 @@ function coPage(){const bd=openCard(NAME.full,U("co"),[]);bd.append(el("h3",null
  const nb=el("button","btn alt",U("newCo"));nb.style.marginTop="10px";bd.append(nb);
  const addMy=(c,role,status)=>{const pr=store.get("prof",{});pr.cos=(pr.cos||[]).filter(x=>x.id!==c.id).concat([{id:c.id,name:c.name,role,status}]);if(!pr.co)pr.co=c.name;if(!pr.cc&&c.cc)pr.cc=c.cc;store.set("prof",pr);VIS.meBadge&&VIS.meBadge()};
  sf.onsubmit=async e=>{e.preventDefault();res.innerHTML="";const r=await findCos(sf.q.value);if(!r.length){res.append(el("p","small",U("noCo")));return}
-  for(const c of r){const d=el("div");d.innerHTML=`<b>${esc(c.name)}</b>${c.name_ko?" · "+esc(c.name_ko):""}<br><span class="small">${c.cc?flagE(isoOf(c.cc))+" "+esc(cName(isoOf(c.cc))):""}${c.domain?" · "+esc(c.domain):""}</span>`;
+  for(const c of r){const d=el("div");d.innerHTML=`<b>${esc(c.name)}</b>${c.name_ko?" · "+esc(c.name_ko):""}<br><span class="small">${c.cc?flagH(isoOf(c.cc))+" "+esc(cName(isoOf(c.cc))):""}${c.domain?" · "+esc(c.domain):""}</span>`;
    const j=el("button","btn",U("join"));j.style.marginTop="8px";j.onclick=async()=>{if(c.db||DB.on()){const u=await AUTH.user();if(!u){loginAsk(d);return}
      const r=await AUTH.sb.from("messe_company_members").insert({company_id:c.id,person_id:u.id,role:"member",status:"pending"});
      if(r.error){d.append(el("p","note",U(r.error.code==="23505"?"already":"fail")));j.remove();return}DB.ev("co_join",c.id)}
