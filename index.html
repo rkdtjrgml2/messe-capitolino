@@ -161,6 +161,8 @@ const tagOf=p=>p.tag||(p.role==="ex"?"exhibitor":p.role==="buyer"||p.role==="by"
 const COUNTRIES=[["KR","대한민국","Korea"],["US","미국","USA"],["JP","일본","Japan"],["CN","중국","China"],["TW","대만","Taiwan"],["HK","홍콩","Hong Kong"],["VN","베트남","Vietnam"],["TH","태국","Thailand"],["ID","인도네시아","Indonesia"],["MY","말레이시아","Malaysia"],["SG","싱가포르","Singapore"],["PH","필리핀","Philippines"],["IN","인도","India"],["PK","파키스탄","Pakistan"],["AE","아랍에미리트","UAE"],["SA","사우디아라비아","Saudi Arabia"],["IQ","이라크","Iraq"],["IL","이스라엘","Israel"],["TR","튀르키예","Turkey"],["EG","이집트","Egypt"],["KZ","카자흐스탄","Kazakhstan"],["UZ","우즈베키스탄","Uzbekistan"],["RU","러시아","Russia"],["DE","독일","Germany"],["FR","프랑스","France"],["GB","영국","United Kingdom"],["IT","이탈리아","Italy"],["ES","스페인","Spain"],["NL","네덜란드","Netherlands"],["PL","폴란드","Poland"],["AL","알바니아","Albania"],["CA","캐나다","Canada"],["MX","멕시코","Mexico"],["BR","브라질","Brazil"],["AR","아르헨티나","Argentina"],["CL","칠레","Chile"],["AU","호주","Australia"],["NZ","뉴질랜드","New Zealand"],["ZA","남아프리카공화국","South Africa"],["NG","나이지리아","Nigeria"]];
 const isoOf=cc=>{if(!cc)return"";const u=String(cc).trim();if(/^[A-Za-z]{2}$/.test(u))return u.toUpperCase();const r=COUNTRIES.find(c=>c[2].toLowerCase()===u.toLowerCase()||c[1]===u);return r?r[0]:""};
 const cName=iso=>{const r=COUNTRIES.find(c=>c[0]===iso);return r?(LANG==="ko"?r[1]:r[2]):iso};
+const FLAGOK=(()=>{let v;return()=>{if(v!==undefined)return v;try{const c=document.createElement("canvas");c.width=c.height=32;const x=c.getContext("2d");x.font="28px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";x.textBaseline="top";x.fillText("\u{1F1F0}\u{1F1F7}",0,0);const d=x.getImageData(0,0,32,32).data;v=false;for(let i=0;i<d.length;i+=4)if(d[i+3]>0&&(Math.abs(d[i]-d[i+1])>40||Math.abs(d[i+1]-d[i+2])>40)){v=true;break}}catch(e){v=false}return v}})();/* 윈도우는 국기 이모지를 글자로 보여 줘서, 색이 나오는 기기에서만 국기를 그림 */
+const badgeIso=p=>{const cs=(p&&p.cos)||[];const c=cs.find(c=>c.status==="active"&&c.cc)||cs.find(c=>c.cc);return isoOf(c&&c.cc)||isoOf(p&&p.cc)||""};
 const flagE=iso=>iso&&iso.length===2?String.fromCodePoint(...[...iso].map(ch=>127397+ch.charCodeAt(0))):"";
 const store={get(k,d){try{return JSON.parse(localStorage.getItem("gvx_"+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem("gvx_"+k,JSON.stringify(v))}catch(e){}}};
 /* ---------- 렌더러 ---------- */
@@ -954,11 +956,11 @@ function colorsFor(look){const c={Skin:lin(pick(SKIN)),Hair:lin(pick(HAIR)),Hair
   {role:"buyer",tag:"investor",name:"Elena Petrova",title:"Partner",co:"Sample Ventures",cc:"Kazakhstan"}];
  /* 석희 11/30 22시 40분: 사람들 머리 위에 자기 명찰(명함)이 떠 있는 것. 회사명, 이름, 직책, 역할(바이어 등). 지나다니면 바로 알 수 있고 가서 말 걸 수 있게. 국기는 회사 나라 기준 */
  function badge(parent,p){if(parent.userData.badge){parent.remove(parent.userData.badge);parent.userData.badge.material.map.dispose();parent.userData.badge.material.dispose()}
-  const tg=TAGS[tagOf(p)]||TAGS.visitor,iso=isoOf(p.cc);const c=document.createElement("canvas");c.width=560;c.height=210;const x=c.getContext("2d");
+  const tg=TAGS[tagOf(p)]||TAGS.visitor,iso=badgeIso(p);/* 석희 12/1 1시 사람별 국기. 기준 (코디네이터 제안) 소속 회사 본사 국가, 없으면 본인이 고른 국가, 둘 다 없으면 지구본 */const c=document.createElement("canvas");c.width=560;c.height=210;const x=c.getContext("2d");
   x.fillStyle="#fbf6ea";x.beginPath();if(x.roundRect)x.roundRect(6,6,548,198,18);else x.rect(6,6,548,198);x.fill();x.strokeStyle=tg.c;x.lineWidth=5;x.stroke();
   x.save();x.beginPath();if(x.roundRect)x.roundRect(6,6,548,46,[18,18,0,0]);else x.rect(6,6,548,46);x.clip();x.fillStyle=tg.c;x.fillRect(6,6,548,46);x.restore();
   x.fillStyle="#fff6df";x.font="800 26px system-ui";x.textAlign="left";x.textBaseline="middle";x.fillText(ML(tg).toUpperCase(),24,30);
-  if(iso){x.font="800 24px system-ui";const w=x.measureText(iso).width+22;x.fillStyle="#fff6df";x.beginPath();if(x.roundRect)x.roundRect(530-w,14,w,32,8);else x.rect(530-w,14,w,32);x.fill();x.fillStyle=tg.c;x.textAlign="center";x.fillText(iso,530-w/2,31)}
+  {const fe=iso&&FLAGOK()?flagE(iso):"",lab=iso?(fe?fe+" ":"")+iso:"🌐";x.font="800 24px system-ui,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji'";const w=x.measureText(lab).width+22;x.fillStyle="#fff6df";x.beginPath();if(x.roundRect)x.roundRect(530-w,14,w,32,8);else x.rect(530-w,14,w,32);x.fill();x.fillStyle=tg.c;x.textAlign="center";x.fillText(lab,530-w/2,31)}
   const fit=(t,f,mw)=>{x.font=f;t=String(t||"");while(t&&x.measureText(t).width>mw)t=t.slice(0,-1);return t};
   x.textAlign="left";x.fillStyle="#1d1712";x.fillText(fit(p.name,"800 44px 'Noto Sans KR',system-ui",510),24,96);
   x.fillStyle="#5a4a3a";x.fillText(fit(p.title,"500 26px 'Noto Sans KR',system-ui",510),24,138);
@@ -1730,7 +1732,7 @@ function aiPage(){const bd=openCard("MESSE CAPITOLINO",ML(TXSET.ai),[]);bd.class
  bd.append(el("p",null,ML(TXSET.aiIntro)));
  const row=el("div","aiaddr");const inp=document.createElement("input");inp.readOnly=true;inp.value=MCP_URL;inp.setAttribute("aria-label",ML(TXSET.addr));inp.onclick=()=>inp.select();
  const cb=el("button","btn",ML(TXSET.copy));cb.onclick=()=>{const ok=()=>{cb.textContent=ML(TXSET.copied);setTimeout(()=>cb.textContent=ML(TXSET.copy),2200)};try{navigator.clipboard.writeText(MCP_URL).then(ok,()=>{inp.select();document.execCommand&&document.execCommand("copy");ok()})}catch(e){inp.select();try{document.execCommand("copy")}catch(_){}ok()}
-  try{DB.log&&DB.log("ai_copy",null,{lang:LANG})}catch(e){}};
+  try{DB.ev&&DB.ev("ai_copy",MCP_URL)}catch(e){}};
  row.append(inp,cb);bd.append(el("div","small",ML(TXSET.addr)),row);
  for(const[k,n]of[["claude","Claude"],["gpt","ChatGPT"],["grok","Grok"],["gem","Gemini"]]){const d=el("div","aistep");d.append(el("b",null,n),el("span",null,ML(TXSET[k])));bd.append(d)}
  const ex=el("div","aiex");ex.append(el("b",null,ML(TXSET.exH)),el("span",null,ML(TXSET.ex)));bd.append(ex);
