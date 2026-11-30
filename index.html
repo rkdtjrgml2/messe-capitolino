@@ -169,7 +169,7 @@ cv.addEventListener("webglcontextlost",e=>{e.preventDefault();let t=0;try{t=+ses
 const COARSE=matchMedia("(pointer:coarse)").matches;let PR=Math.min(devicePixelRatio,COARSE?1.5:2);R.setPixelRatio(PR);
 /* 폰에서 느리면 해상도를 조금씩 낮춤. 석희 11/28 4시 14분 */
 const AQ={t0:0,n:0};function adaptQ(){const now=performance.now();if(!AQ.t0){AQ.t0=now;return}AQ.n++;const el=now-AQ.t0;if(el<2500)return;const fps=AQ.n*1000/el;AQ.t0=now;AQ.n=0;if(document.hidden)return;if(fps<42&&PR>1){PR=Math.max(1,PR-.25);R.setPixelRatio(PR);size()}else if(fps<30&&R.shadowMap.enabled&&PR<=1){R.shadowMap.enabled=false;S.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)}})}}R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.82;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.72/* 석희 12/1 0시 50분 너무 밝음, 카이사르 3D 웹사이트처럼 살짝 톤다운 (신전 .74) */;
 const S=new THREE.Scene();
 const FOG_OUT=new THREE.Color(0x9cccf2),FOG_IN=new THREE.Color(0x241b14);
 S.fog=new THREE.Fog(FOG_OUT.clone(),600,2300);
@@ -185,8 +185,8 @@ let SKY=null,SUNSP=null;
  /* 해 */
  const sc=document.createElement("canvas");sc.width=sc.height=256;const sx=sc.getContext("2d");const sg=sx.createRadialGradient(128,128,0,128,128,128);sg.addColorStop(0,"rgba(255,252,240,1)");sg.addColorStop(.12,"rgba(255,240,210,.8)");sg.addColorStop(1,"rgba(255,230,190,0)");sx.fillStyle=sg;sx.fillRect(0,0,256,256);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sc),fog:false,depthWrite:false,transparent:true}));sp.position.set(-900,900,-1100);sp.scale.set(360,360,1);S.add(sp);SUNSP=sp}
-const hemi=new THREE.HemisphereLight(0xdfeaff,0x6b5a40,.5);S.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff0d8,1.5);sun.position.set(-260,320,290);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;
+const hemi=new THREE.HemisphereLight(0xe8e6f0,0x5a4a38,.44);S.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe2c0,1.38);sun.position.set(-260,320,290);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;
 Object.assign(sun.shadow.camera,{left:-300,right:300,top:320,bottom:-320,near:10,far:900});sun.target.position.set(0,0,20);S.add(sun,sun.target);
 const fill=new THREE.DirectionalLight(0x9fb6d8,.35);fill.position.set(120,80,160);S.add(fill);
 
@@ -485,7 +485,7 @@ function wallTex(){const W=2048,H=2048;const c=document.createElement("canvas");
 
 
 /* ---------- 빛 ---------- */
-for(const z of[IZF-40,IZF-120,IZB+130,IZB+45]){const Lp=new THREE.PointLight(0xffe0bb,.3,260,1);Lp.position.set(0,PH+26,z);S.add(Lp)}
+/* 속도 (12/1): 점광원 하나마다 모든 표면 계산이 늘어 홀 천장 조명 4개를 1개로 */{const Lp=new THREE.PointLight(0xffe0bb,.5,420,1);Lp.position.set(0,PH+26,(IZF+IZB)/2);S.add(Lp)}
 
 /* ---------- 글자 질감 ---------- */
 function textTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");draw(x,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
@@ -674,7 +674,7 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
      /* 석희 20시 29분 네온 색은 촌스럽지 않게 흰빛이나 살짝 주황, 고급스러운 빛 */const n1=neon(FW+.12,FW+.12,0xfff1dc,.016);n1.position.set(0,Y,-1.36);g.add(n1);
      const n2=neon(FW+.24,FW+.24,0xffb877,.01);n2.position.set(0,Y,-1.37);g.add(n2);
      const h1=halo(FW+.9,FW+.9,"#ffe2b8",.9);h1.position.set(0,Y,-1.405);g.add(h1);
-     const pt=new THREE.PointLight(0xffc070,.7,3.2,2);pt.position.set(0,Y,-.9);g.add(pt)}
+     /* 반경 3m 작은 조명은 빼고 발광 재질로 충분 (속도 12/1) */}
     else{const spot=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),GLOWM);spot.position.set(0,Y,-1.39);g.add(spot)}}
    if(FRT.includes("b")){/* 엑스배너. 부스 앞 왼쪽 모서리에 통로를 향해 비스듬히, X자 다리, 위아래 금봉, 테두리 빛 */
     const xb=new THREE.Group();xb.position.set(-1.12,0,1.75);xb.rotation.y=.45;g.add(xb);
@@ -735,7 +735,7 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
    panel(textT(),MW,TXH,Y0+TXH/2)}
   const ped=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.9,20),M.marble);ped.position.set(-.95,.45,.2);ped.visible=false;g.add(ped);
   const pg=new THREE.Group();pg.position.set(-.95,1.2,.2);pg.visible=false;g.add(pg);anims.push(pg);
-  if(b.prod==="kaisar3d"&&false){const k=makeKaisar();k.scale.setScalar(.62);k.position.y=.12;pg.add(k);/* 유리 진열장과 금테 */const gl=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.9,28,1,true),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.12,roughness:.05,metalness:0,side:THREE.DoubleSide,depthWrite:false}));gl.position.set(-.95,1.35,.2);g.add(gl);const rim=new THREE.Mesh(new THREE.TorusGeometry(.36,.015,8,40),M.gold);rim.rotation.x=Math.PI/2;rim.position.set(-.95,.9,.2);g.add(rim);const sp=new THREE.PointLight(0xff3a20,.8,2.2,2);sp.position.set(-.95,1.25,.5);g.add(sp)}
+  if(b.prod==="kaisar3d"&&false){const k=makeKaisar();k.scale.setScalar(.62);k.position.y=.12;pg.add(k);/* 유리 진열장과 금테 */const gl=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.9,28,1,true),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.12,roughness:.05,metalness:0,side:THREE.DoubleSide,depthWrite:false}));gl.position.set(-.95,1.35,.2);g.add(gl);const rim=new THREE.Mesh(new THREE.TorusGeometry(.36,.015,8,40),M.gold);rim.rotation.x=Math.PI/2;rim.position.set(-.95,.9,.2);g.add(rim);}
   else if(b.prod==="img"){const tx=new THREE.TextureLoader().load(b.gallery[0],q=>{q.encoding=THREE.sRGBEncoding});const p=new THREE.Mesh(new THREE.PlaneGeometry(.55,.55),new THREE.MeshStandardMaterial({map:tx,side:THREE.DoubleSide,transparent:true}));pg.add(p)}
   else if(b.prod==="robot"){pg.userData.robot=1;const rm=new THREE.MeshStandardMaterial({color:0xd8dde4,metalness:.5,roughness:.35});pg.add(new THREE.Mesh(new THREE.BoxGeometry(.3,.36,.22),rm));const hd=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),rm);hd.position.y=.3;pg.add(hd);for(const sx of[-1,1]){const a=new THREE.Mesh(new THREE.BoxGeometry(.07,.3,.07),rm);a.position.set(sx*.2,0,0);a.userData.arm=sx;pg.add(a)}}
   else{const sp=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.45,24),new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.4}));pg.add(sp);const rg=new THREE.Mesh(new THREE.TorusGeometry(.17,.02,8,24),new THREE.MeshStandardMaterial({color:0x6fd3ff,emissive:0x3aa0d0}));rg.rotation.x=Math.PI/2;rg.position.y=.2;pg.add(rg)}
@@ -1466,7 +1466,7 @@ function janus(parent,x,y,z,ry,s){s=s||1;const g=new THREE.Group();g.position.se
  const sw=textTex(256,256,(c,w,h)=>{const gr=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,"rgba(255,250,220,1)");gr.addColorStop(.35,"rgba(120,190,255,.85)");gr.addColorStop(.75,"rgba(60,80,200,.45)");gr.addColorStop(1,"rgba(20,20,80,0)");c.fillStyle=gr;c.fillRect(0,0,w,h);
   c.strokeStyle="rgba(255,255,255,.5)";c.lineWidth=5;for(let i=0;i<5;i++){c.beginPath();for(let a=0;a<9;a+=.1){const r=a*13;c.lineTo(w/2+Math.cos(a+i*1.26)*r,h/2+Math.sin(a+i*1.26)*r)}c.stroke()}});
  const disc=new THREE.Mesh(new THREE.CircleGeometry(4,48),new THREE.MeshBasicMaterial({map:sw,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));disc.position.y=6;g.add(disc);
- const lt=new THREE.PointLight(0x7fb8ff,1.6,30,1.6);lt.position.y=6;g.add(lt);anims.push({portal:disc});return g}
+ anims.push({portal:disc});return g}
 {const x=70,z=SL+40;janus(S,x,0,z,Math.PI/2);PORTALS.push({x,z});COLS.push([x,z-5.2*1,1.7],[x,z+5.2,1.7])}
 function loadRome(){if(!window.RomeMap){console.warn("[rome] scripts missing");readyReveal();return}const base="rome/real/";
  Promise.all([fetch(base+"terrain.json").then(r=>r.json()),fetch(base+"zone1.json").then(r=>r.json())]).then(([t,z])=>{
@@ -1532,7 +1532,7 @@ function tick(){/* 석희 21시 14분 절대 속도가 느림: 화면이 초당 
  for(const g of PORTALS){const d=(g.x-P.x)**2+(g.z-P.z)**2;if(d<100&&d<bd2+60){bd2=d;best={label:L(TXH.portal)+" · "+L(touch?T.nearTap:T.near),open:showHalls}}}
  {const a=VIS.near(P.x,P.z);if(a){best={label:a.prof.name+" · "+a.prof.co+" · "+L(touch?T.nearTap:T.near),open:()=>showPerson(a)}}}
  nearT=best;hint.style.display=best&&ov.style.display!=="flex"?"block":"none";if(best)hint.textContent=best.label;
- VIS.tick(dt);adaptQ();R.render(S,cam);requestAnimationFrame(tick)}
+ VIS.tick(dt);adaptQ();/* 속도 (12/1): 그림자 지도는 3프레임에 한 번만 다시 그림. 해는 고정이고 사람 그림자만 움직여 차이가 거의 안 보임 */R.shadowMap.autoUpdate=false;if((window.__sf=(window.__sf||0)+1)%3===1)R.shadowMap.needsUpdate=true;R.render(S,cam);requestAnimationFrame(tick)}
 /* 첫 화면 (석희 11/30 19시 45분: 검게 떴다가 1, 2초 멈추는 것 없애기). 로마와 셰이더 준비가 끝날 때까지 로딩 화면을 덮어 두고, 실제 장면이 몇 장 그려진 뒤 부드럽게 걷어냄 */
 let REVEALED=false;/* 석희 11/30 23시 59분 로딩이 너무 오래 걸림: 로마 도시 배경은 기다리지 않고 박람회장이 준비되면 바로 엶. 배경은 입장 화면을 보는 동안 만듦 */function tryReveal(){if(window.__visReady)readyReveal()}window.tryReveal=tryReveal;function readyReveal(){if(REVEALED)return;REVEALED=true;try{R.compile(S,cam)}catch(e){}let n=0;const step=()=>{if(++n<4)return requestAnimationFrame(step);const l=document.getElementById("load");if(!l)return;l.classList.add("out");setTimeout(()=>l.remove(),1000)};requestAnimationFrame(step)}
 setTimeout(readyReveal,15000);VIS.load();tick();{let rl=0;const startRome=()=>{if(rl)return;rl=1;loadRome()};const w=setInterval(()=>{if(REVEALED){clearInterval(w);setTimeout(startRome,700)}},200);setTimeout(startRome,20000)}
