@@ -1,0 +1,845 @@
+{
+ "era": "AD 117 to 138 (Hadrian)",
+ "units": "1 unit = 1 m; x east, z south; origin lat 41.8918 lon 12.4836; y metres above sea level",
+ "certainty": "rec = recorded (excavated plan or ancient or modern measured source); est = plausible guess",
+ "sources": {
+  "osm": "OpenStreetMap (ODbL) footprints of surviving remains, positions and orientation",
+  "platner": "Platner and Ashby, A Topographical Dictionary of Ancient Rome (1929), dimensions",
+  "lanciani": "Lanciani, Forma Urbis Romae (1893 to 1901)",
+  "dem": "Copernicus GLO-30, cleaned and adjusted to ancient levels"
+ },
+ "forum": {
+  "cx": 130,
+  "cz": -64,
+  "ang": 24
+ },
+ "buildings": [
+  {
+   "id": "iovis",
+   "ko": "유피테르 옵티무스 막시무스 신전",
+   "la": "Aedes Iovis Optimi Maximi Capitolini",
+   "type": "temple",
+   "cx": -130,
+   "cz": -75,
+   "ang": 75,
+   "front": 1,
+   "L": 60,
+   "W": 55,
+   "pod": 4.5,
+   "base": 46.5,
+   "cols": {
+    "front": 6,
+    "side": 9,
+    "rows": 3,
+    "h": 16,
+    "order": "cor",
+    "peri": "sine_postico"
+   },
+   "roof": "gold",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "기단 약 55 x 60 m와 신실 세 칸(유피테르, 유노, 미네르바)은 발굴 기록. 위치는 지금의 카파렐리 궁 아래. 도미티아누스가 82년 재건, 금박 청동 지붕기와는 기록, 기둥 높이와 세부는 추정",
+   "src": [
+    "platner",
+    "osm"
+   ],
+   "inside": {
+    "statue": "beard"
+   }
+  },
+  {
+   "id": "tabularium",
+   "ko": "타불라리움 (국가 기록보관소)",
+   "la": "Tabularium",
+   "type": "tabularium",
+   "cx": 5,
+   "cz": -122,
+   "ang": 124,
+   "L": 74,
+   "W": 40,
+   "top": 40,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "서기전 78년. 포룸 쪽 정면 약 74 m와 아치 회랑은 지금도 남아 있음. 위층 모양은 추정",
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "saturni",
+   "ko": "사투르누스 신전 (국고)",
+   "la": "Aedes Saturni",
+   "type": "temple",
+   "cx": 40.8,
+   "cz": -68.8,
+   "ang": 125,
+   "L": 40,
+   "W": 22.5,
+   "pod": 9,
+   "cols": {
+    "front": 6,
+    "side": 0,
+    "rows": 2,
+    "h": 11,
+    "order": "ion",
+    "peri": "prostyle"
+   },
+   "roof": "tile",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "rec"
+   },
+   "note": "높은 기단 안에 국고(아이라리움). 이오니아식 기둥 높이 약 11 m. 켈라 안에 상아로 만든 사투르누스 신상(모습 추정)",
+   "src": [
+    "platner",
+    "osm"
+   ],
+   "inside": {
+    "statue": "beard"
+   }
+  },
+  {
+   "id": "vespasiani",
+   "ko": "베스파시아누스와 티투스 신전",
+   "la": "Aedes Divi Vespasiani",
+   "type": "temple",
+   "cx": 26.6,
+   "cz": -102.8,
+   "ang": 33,
+   "L": 33,
+   "W": 22,
+   "pod": 4,
+   "cols": {
+    "front": 6,
+    "side": 0,
+    "rows": 2,
+    "h": 15.2,
+    "order": "cor",
+    "peri": "prostyle"
+   },
+   "roof": "tile",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "rec"
+   },
+   "note": "남은 코린트식 기둥 3개 높이 15.2 m",
+   "src": [
+    "platner",
+    "osm"
+   ],
+   "inside": {
+    "statue": "beard"
+   }
+  },
+  {
+   "id": "concordiae",
+   "ko": "콘코르디아 신전",
+   "la": "Aedes Concordiae",
+   "type": "concordia",
+   "cx": 50.8,
+   "cz": -126.4,
+   "ang": 32,
+   "cellaW": 45,
+   "cellaD": 24,
+   "pronW": 34,
+   "pronD": 14,
+   "pod": 4,
+   "cols": {
+    "front": 6,
+    "h": 14,
+    "order": "cor"
+   },
+   "roof": "tile",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "가로로 긴 신전(45 x 24 m 신실, 34 x 14 m 현관)은 기록. 기둥 높이 추정",
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "consentes",
+   "ko": "열두 신의 회랑",
+   "la": "Porticus Deorum Consentium",
+   "type": "portico",
+   "cx": 11,
+   "cz": -83,
+   "ang": 33,
+   "L": 24,
+   "W": 8,
+   "h": 6,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "플라비우스 시대 회랑",
+   "src": [
+    "osm"
+   ]
+  },
+  {
+   "id": "carcer",
+   "ko": "카르케르 (감옥)",
+   "la": "Carcer Tullianum",
+   "type": "box",
+   "cx": 81.7,
+   "cz": -148.4,
+   "ang": 95,
+   "L": 12.5,
+   "W": 11,
+   "h": 7,
+   "mat": "tufa",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "src": [
+    "osm"
+   ]
+  },
+  {
+   "id": "rostra",
+   "ko": "로스트라 (연단)",
+   "la": "Rostra Augusti",
+   "type": "rostra",
+   "cx": 86,
+   "cz": -90,
+   "ang": 116,
+   "L": 24,
+   "W": 12,
+   "h": 3.5,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "rec"
+   },
+   "note": "뱃머리 장식(로스트라)이 붙은 연설 단",
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "curia",
+   "ko": "쿠리아 율리아 (원로원)",
+   "la": "Curia Iulia",
+   "type": "curia",
+   "cx": 148.9,
+   "cz": -128.6,
+   "ang": 140,
+   "L": 27,
+   "W": 18,
+   "h": 21,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "지금 건물은 디오클레티아누스 재건본(약 25 x 18 m, 높이 21 m). 하드리아누스 때는 도미티아누스 재건본으로 거의 같은 크기로 추정",
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "aemilia",
+   "ko": "바실리카 아이밀리아",
+   "la": "Basilica Aemilia",
+   "type": "basilica",
+   "cx": 205.8,
+   "cz": -91.6,
+   "ang": 32,
+   "L": 100,
+   "W": 30,
+   "h": 20,
+   "floors": 2,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "앞쪽에 가게(타베르나이)가 줄지어 있음",
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "iulia",
+   "ko": "바실리카 율리아",
+   "la": "Basilica Iulia",
+   "type": "basilica",
+   "cx": 97.6,
+   "cz": -17.8,
+   "ang": 25,
+   "L": 101,
+   "W": 49,
+   "h": 20,
+   "floors": 2,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "재판정. 두 층 아치 회랑",
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "castoris",
+   "ko": "카스토르와 폴룩스 신전",
+   "la": "Aedes Castoris",
+   "type": "temple",
+   "cx": 169.2,
+   "cz": 14,
+   "ang": 115,
+   "L": 50,
+   "W": 30,
+   "pod": 7,
+   "cols": {
+    "front": 8,
+    "side": 11,
+    "rows": 1,
+    "h": 12.5,
+    "order": "cor",
+    "peri": "peripteral"
+   },
+   "roof": "tile",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "rec"
+   },
+   "note": "신실 바닥이 비아 사크라보다 약 7 m 높음. 기둥 12.5 m, 남은 3기둥 꼭대기 약 19 m",
+   "src": [
+    "platner",
+    "osm"
+   ],
+   "inside": {
+    "statue": "beard"
+   }
+  },
+  {
+   "id": "divi_iulii",
+   "ko": "신격 율리우스 신전",
+   "la": "Aedes Divi Iulii",
+   "type": "temple",
+   "cx": 199,
+   "cz": -26.7,
+   "ang": 24,
+   "front": -1,
+   "L": 30,
+   "W": 26,
+   "pod": 5.9,
+   "cols": {
+    "front": 6,
+    "side": 0,
+    "rows": 2,
+    "h": 10.6,
+    "order": "ion",
+    "peri": "prostyle"
+   },
+   "roof": "tile",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "카이사르를 화장한 자리. 앞에 연단",
+   "src": [
+    "platner",
+    "osm"
+   ],
+   "inside": {
+    "statue": "beard"
+   }
+  },
+  {
+   "id": "vestae",
+   "ko": "베스타 신전",
+   "la": "Aedes Vestae",
+   "type": "round",
+   "cx": 215.2,
+   "cz": 11.7,
+   "D": 15,
+   "pod": 3,
+   "cols": {
+    "n": 20,
+    "h": 4.6,
+    "order": "cor"
+   },
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "rec"
+   },
+   "note": "꺼지지 않는 불. 원형, 기둥 20개",
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "regia",
+   "ko": "레기아",
+   "la": "Regia",
+   "type": "box",
+   "cx": 234.6,
+   "cz": -9.1,
+   "ang": 18,
+   "L": 29,
+   "W": 24,
+   "h": 8,
+   "mat": "marble",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "src": [
+    "osm"
+   ],
+   "door": true
+  },
+  {
+   "id": "titi",
+   "ko": "티투스 개선문",
+   "la": "Arcus Titi",
+   "type": "arch",
+   "cx": 413,
+   "cz": 124.7,
+   "ang": 113,
+   "L": 13.5,
+   "W": 4.75,
+   "h": 15.4,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "rec"
+   },
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "veneris_romae",
+   "ko": "베누스와 로마 신전",
+   "la": "Templum Veneris et Romae",
+   "type": "temple",
+   "cx": 500,
+   "cz": 100,
+   "ang": 20,
+   "front": 0,
+   "L": 110,
+   "W": 53,
+   "pod": 4,
+   "cols": {
+    "front": 10,
+    "side": 20,
+    "rows": 1,
+    "h": 20,
+    "order": "cor",
+    "peri": "peripteral"
+   },
+   "roof": "tile",
+   "precinct": {
+    "L": 145,
+    "W": 100
+   },
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "하드리아누스가 직접 설계, 135년 봉헌. 두 신실이 등을 맞댐",
+   "src": [
+    "platner",
+    "osm"
+   ],
+   "inside": {
+    "statue": "woman",
+    "statue2": "woman"
+   }
+  },
+  {
+   "id": "apollinis",
+   "ko": "아폴로 팔라티누스 신전",
+   "la": "Aedes Apollinis Palatini",
+   "type": "temple",
+   "cx": 169.5,
+   "cz": 335,
+   "ang": 150,
+   "front": 1,
+   "L": 38,
+   "W": 24,
+   "pod": 5,
+   "cols": {
+    "front": 6,
+    "side": 9,
+    "rows": 1,
+    "h": 13,
+    "order": "cor",
+    "peri": "peripteral"
+   },
+   "roof": "tile",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "src": [
+    "osm"
+   ],
+   "inside": {
+    "statue": "beard"
+   }
+  },
+  {
+   "id": "magna_mater",
+   "ko": "마그나 마테르 신전",
+   "la": "Aedes Magnae Matris",
+   "type": "temple",
+   "cx": 114,
+   "cz": 255,
+   "ang": 113,
+   "front": 1,
+   "L": 31,
+   "W": 17.7,
+   "pod": 5,
+   "cols": {
+    "front": 6,
+    "side": 0,
+    "rows": 2,
+    "h": 11,
+    "order": "cor",
+    "peri": "prostyle"
+   },
+   "roof": "tile",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "src": [
+    "osm"
+   ],
+   "inside": {
+    "statue": "beard"
+   }
+  },
+  {
+   "id": "colosseum",
+   "ko": "플라비우스 원형극장 (콜로세움)",
+   "la": "Amphitheatrum Flavium",
+   "type": "amphi",
+   "cx": 727,
+   "cz": 170,
+   "ang": 25,
+   "L": 188,
+   "W": 156,
+   "h": 48,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "rec"
+   },
+   "note": "80개 아치 입구로 들어가 회랑, 계단 8곳, 관람석 72단, 아레나까지 걸어갈 수 있음. 지하 시설(하이포기움)은 아직 없음",
+   "src": [
+    "platner",
+    "osm"
+   ]
+  },
+  {
+   "id": "fori_caesaris",
+   "ko": "카이사르 포룸",
+   "la": "Forum Iulium",
+   "type": "precinct",
+   "cx": 132,
+   "cz": -208,
+   "ang": 41,
+   "L": 160,
+   "W": 75,
+   "h": 15,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "트라야누스가 113년 다시 봉헌. 다음 구역",
+   "src": [
+    "osm"
+   ]
+  },
+  {
+   "id": "pacis",
+   "ko": "평화의 신전",
+   "la": "Templum Pacis",
+   "type": "precinct",
+   "cx": 307.6,
+   "cz": -92,
+   "ang": 32,
+   "L": 135,
+   "W": 110,
+   "h": 15,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "다음 구역",
+   "src": [
+    "osm"
+   ]
+  },
+  {
+   "id": "fori_nervae",
+   "ko": "네르바 포룸",
+   "la": "Forum Transitorium",
+   "type": "precinct",
+   "cx": 246.5,
+   "cz": -169,
+   "ang": 140,
+   "L": 160,
+   "W": 45,
+   "h": 15,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "다음 구역",
+   "src": [
+    "osm"
+   ]
+  },
+  {
+   "id": "fori_augusti",
+   "ko": "아우구스투스 포룸",
+   "la": "Forum Augusti",
+   "type": "precinct",
+   "cx": 252.8,
+   "cz": -261,
+   "ang": 88,
+   "L": 118,
+   "W": 93,
+   "h": 30,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "뒤쪽 방화벽 높이 약 30 m. 다음 구역",
+   "src": [
+    "osm"
+   ]
+  },
+  {
+   "id": "severi",
+   "type": "arch",
+   "cx": 96,
+   "cz": -118,
+   "ang": 114,
+   "L": 23.3,
+   "W": 11.2,
+   "h": 20.9,
+   "la": "Arcus Septimii Severi",
+   "ko": "셉티미우스 세베루스 개선문",
+   "note": "서기 203년 봉헌. 하드리아누스 시대보다 뒤의 건물이지만 대표 명소로 함께 세웠어요(시대 예외).",
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "era_exception": "AD 203"
+  },
+  {
+   "id": "meta_sudans",
+   "ko": "메타 수단스 (원뿔 분수)",
+   "la": "Meta Sudans",
+   "type": "meta",
+   "cx": 586.5,
+   "cz": 192.1,
+   "D": 16,
+   "h": 17,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "플라비우스기 원뿔 분수. 땀 흘리는 결승 기둥이라는 뜻. 기초 지름 약 16 m, 높이 약 17 m. 자리는 발굴된 기초 그대로"
+  },
+  {
+   "id": "atrium_vestae",
+   "ko": "베스타 무녀의 집 (아트리움 베스타이)",
+   "la": "Atrium Vestae",
+   "type": "court",
+   "cx": 247.3,
+   "cz": 44.7,
+   "ang": 25,
+   "L": 68,
+   "W": 40,
+   "h": 10,
+   "front": -1,
+   "cert": {
+    "pos": "rec",
+    "size": "est",
+    "look": "est"
+   },
+   "note": "베스타 무녀들이 살던 집. 베스타 신전 뒤 안마당을 2층 회랑이 두름. 세베루스기에 다시 늘렸으므로 하드리아누스기 길이는 추정"
+  },
+  {
+   "id": "colossus",
+   "ko": "네로 거상 (태양신 상)",
+   "la": "Colossus Solis",
+   "type": "colossus",
+   "cx": 612.6,
+   "cz": 103.6,
+   "ang": 20,
+   "L": 17.6,
+   "W": 14.75,
+   "base": 7,
+   "h": 35,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "네로의 35 m 청동상을 태양신으로 고친 것. 하드리아누스가 128년 무렵 코끼리 24마리로 이 자리로 옮김. 받침은 발굴, 받침 높이와 상의 모습은 추정"
+  },
+  {
+   "id": "ludus_magnus",
+   "ko": "루두스 마그누스 (검투사 양성소)",
+   "la": "Ludus Magnus",
+   "type": "ludus",
+   "cx": 935.4,
+   "cz": 205.9,
+   "ang": 17,
+   "L": 86,
+   "W": 84,
+   "h": 11,
+   "d": 6,
+   "arena": [
+    62,
+    45
+   ],
+   "cavea": 6,
+   "cert": {
+    "pos": "rec",
+    "size": "est",
+    "look": "est"
+   },
+   "note": "도미티아누스와 트라야누스의 검투사 양성소. 콜로세움과 지하 통로로 이어짐. 북쪽 절반 발굴, 남쪽은 대칭으로 복원. 연습장 62 × 45 m"
+  },
+  {
+   "id": "thermae_traiani",
+   "type": "thermaeTr",
+   "ko": "트라야누스 목욕탕",
+   "la": "Thermae Traiani",
+   "cx": 1015,
+   "cz": -75,
+   "ang": 28,
+   "L": 330,
+   "W": 250,
+   "cert": {
+    "pos": "est",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "서기 109년 트라야누스 황제가 아폴로도로스에게 맡겨 지은 첫 대형 황제 목욕탕. 네로의 황금궁전을 메우고 그 위에 지었음. 평면(담장, 옆 엑세드라, 나타티오, 프리기다리움, 테피다리움, 칼다리움, 두 팔라이스트라)은 16세기 도면과 남은 유적을 따름. 위치는 오피우스 언덕 공원에 남은 벽으로 맞춘 추정, 높이와 지붕은 추정"
+  },
+  {
+   "id": "thermae_titi",
+   "type": "thermaeTi",
+   "ko": "티투스 목욕탕",
+   "la": "Thermae Titi",
+   "cx": 757,
+   "cz": -12,
+   "ang": 3,
+   "L": 120,
+   "W": 105,
+   "cert": {
+    "pos": "est",
+    "size": "rec",
+    "look": "est"
+   },
+   "note": "서기 80년 콜로세움 개장에 맞춰 티투스 황제가 서둘러 지은 목욕탕. 콜로세움 광장보다 18 m 높은 언덕 위에 있고 큰 계단으로 광장과 이어짐. 평면(앞 회랑, 가운데 줄의 나타티오, 프리기다리움, 테피다리움, 칼다리움, 양쪽 팔라이스트라)은 팔라디오 도면을 따름. 남은 유적이 거의 없어 위치는 추정, 높이와 지붕도 추정"
+  },
+  {
+   "id": "claudianum",
+   "ko": "신격 클라우디우스 신전",
+   "la": "Templum Divi Claudii",
+   "type": "claudium",
+   "cx": 795,
+   "cz": 485,
+   "ang": 12,
+   "L": 180,
+   "W": 190,
+   "temple": {
+    "u": -20,
+    "L": 40,
+    "W": 24,
+    "pod": 5,
+    "cols": {
+     "front": 6,
+     "side": 0,
+     "rows": 2,
+     "h": 14,
+     "order": "cor",
+     "peri": "prostyle"
+    },
+    "roof": "tile",
+    "inside": {
+     "statue": "beard"
+    }
+   },
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "src": [
+    "platner",
+    "osm"
+   ],
+   "note": "아그리피나가 남편 클라우디우스를 위해 짓기 시작하고 네로가 허물었다가 베스파시아누스가 다시 지은 신전. 첼리오 언덕 위 약 180 × 200 m 정원 테라스와 서쪽 아치 기단, 동쪽 분수 벽감은 유적으로 확인. 신전 자체의 크기와 기둥 배치, 정원 모양은 추정"
+  },
+  {
+   "id": "arcus_augusti",
+   "ko": "아우구스투스 개선문 (파르티아 개선문)",
+   "la": "Arcus Augusti",
+   "type": "archAug",
+   "cx": 198.1,
+   "cz": -2.5,
+   "ang": 114,
+   "L": 17.7,
+   "W": 6.6,
+   "cert": {
+    "pos": "rec",
+    "size": "rec",
+    "look": "est"
+   },
+   "src": [
+    "platner"
+   ],
+   "note": "기원전 19년 파르티아에게서 깃발을 되찾은 것을 기념한 세 문 개선문. 신격 율리우스 신전 남쪽 옆, 카스토르 신전과의 사이 길 위에 기초가 남아 있어요. 너비 약 17.7 m는 기초 실측, 높이와 옆문 박공 모양, 꼭대기 장식은 동전 그림을 보고 추정했어요."
+  }
+ ]
+}
