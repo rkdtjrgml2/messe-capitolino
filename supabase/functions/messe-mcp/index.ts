@@ -4,7 +4,8 @@
 // 1단계는 로그인 없이 공개된 회사, 제품, 부스, 행사만 읽는다. 공개 열만 고른다 (사업자번호, 만든 사람 등 제외).
 
 const SUPABASE_URL = env("SUPABASE_URL") ?? "https://cjlzuojkuzsqgvvymxaq.supabase.co";
-const ANON_KEY = env("MESSE_PUBLIC_KEY") ?? env("SUPABASE_ANON_KEY") ?? "";
+// 사이트(messe.capitolino.org)에 이미 공개된 공개 키. RLS가 권한을 지킴
+const ANON_KEY = env("MESSE_PUBLIC_KEY") ?? "sb_publishable_ZRpU6JpWT93AfNG_L9aqZA_wsnY1Wph";
 const SITE = "https://messe.capitolino.org";
 const SERVER = { name: "messe-capitolino", version: "0.1.0" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
