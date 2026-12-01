@@ -163,7 +163,7 @@ const NAME={full:"MESSE CAPITOLINO",short:"MESSE CAPITOLINO",host:"messe.capitol
 /* 언어 7개 세트. KAISAR 3D 신전과 같은 순서와 이름. 석희 11/30 14시 58분: 그대로 7개, 나중에 늘림. 늘릴 때는 LANGS, LNAME, TR에 한 칸씩 더함 */
 /* 시험 접속 표시 (석희 12/1 1시 50분: 나 말고도 접속자가 조금 있는데? 우리 자동 시험 브라우저는 접속자 수와 기록에서 뺌) */
 /* 석희 12/1 15시 44분: 휴대폰에 옛 화면이 남아 있었음. 새 버전이 올라가면 열려 있는 화면도 스스로 새로 고침 */
-window.BUILD="1796123666";(function(){const chk=()=>fetch(location.pathname+"?bv="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/window\.BUILD="(\d+)"/);if(m&&m[1]!==window.BUILD&&!/^__/.test(window.BUILD)){let n=0;try{n=+sessionStorage.getItem("bvr")||0}catch(e){}if(n<3){try{sessionStorage.setItem("bvr",n+1)}catch(e){}const u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString())}}}).catch(()=>{});setTimeout(chk,4000);setInterval(chk,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})})();
+window.BUILD="1796123718";(function(){const chk=()=>fetch(location.pathname+"?bv="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/window\.BUILD="(\d+)"/);if(m&&m[1]!==window.BUILD&&!/^__/.test(window.BUILD)){let n=0;try{n=+sessionStorage.getItem("bvr")||0}catch(e){}if(n<3){try{sessionStorage.setItem("bvr",n+1)}catch(e){}const u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString())}}}).catch(()=>{});setTimeout(chk,4000);setInterval(chk,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})})();
 window.TESTRUN=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||!!navigator.webdriver||new URLSearchParams(location.search).has("test");
 window.SENATE=new URLSearchParams(location.search).get("ppl")==="senate";/* 석희 12/1 2시 28분: 원로원 토가가 걸을 때 깨짐. 3D 로마 복원 캐릭터를 기본으로 되돌리고 원로원은 ?ppl=senate 로만 */window.CALM=new URLSearchParams(location.search).get("walk")!=="run";/* 석희 12/1 2시 3분 점잖은 걸음은 캐릭터와 상관없이 유지 */
 const LANGS=["en","ko","ja","zh","es","ar","fr","de","it","tr"],LNAME={en:"English",ko:"한국어",ja:"日本語",zh:"中文",es:"Español",ar:"العربية",fr:"Français",de:"Deutsch",it:"Italiano",tr:"Türkçe"};/* 석희 12/1 1시: 힌디어 빼고 영어 맨 앞, 불어 독어 이태리어 터키어 추가 */
@@ -1081,14 +1081,14 @@ function colorsFor(look){const c={Skin:lin(pick(SKIN)),Hair:lin(pick(HAIR)),Hair
  const hitM=new THREE.MeshBasicMaterial({visible:false});
  const WAND=PROF.filter(p=>p.booth==null);function spawn(i,stayP){const g=new THREE.Group();S.add(g);const p=stayP||WAND[i%WAND.length];const I=mk(i,p.role);g.add(I.m);badge(g,p);
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,2.5,8),hitM);hit.position.y=1.25;hit.userData={type:"person",i:people.length};g.add(hit);pickables.push(hit);
-  const q=i%3===0?plazaPt():hallPt();const a={g,I,prof:p,x:q.x,z:q.z,yaw:Math.random()*6.28,path:[],wait:Math.random()*4,look:null};g.position.set(a.x,heightAt(a.x,a.z),a.z);people.push(a)}
+  const q=i%3===0?plazaPt():hallPt();const a={g,I,prof:p,x:q.x,z:q.z,yaw:Math.random()*6.28,path:[],wait:Math.random()*4,look:null};/* 로마 진단 12/1 20시 14분: 시민이 플레이어 발높이로 높이를 구해 바닥에 잠김. 맨땅부터 디딜 면을 차례로 올라가 자기 높이 a.y를 둠 (로마 people.js climb 방식) */a.y=climbH(a.x,a.z);g.position.set(a.x,a.y,a.z);people.push(a)}
  function next(a){const r=Math.random();a.look=null;if(r<.45){const b=boothPt();route(a,b);a.look=b.face}else if(r<.75)route(a,hallPt());else route(a,plazaPt())}
  /* 부스를 지키는 참가기업 담당자. 카운터 뒤에 서서 앞을 봄 */
  function staff(i,p){spawn(i+40,p);const a=people[people.length-1],s=BOOTHS[p.booth].slot,c=Math.cos(s.ry),n=Math.sin(s.ry),lx=FLAT?3.6:.9*BK,lz=FLAT?1.2:.15*BK;a.x=s.x+lx*c+lz*n;a.z=s.z-lx*n+lz*c;a.yaw=s.ry;a.homeYaw=s.ry;a.stay=true}
- function tickOne(a,dt){let sp=0;if(a.stay){a.g.position.set(a.x,heightAt(a.x,a.z),a.z);if(a.wait>0){a.wait-=dt;if(a.look){let dy=Math.atan2(a.look.x-a.x,a.look.z-a.z)-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*4)}}else{a.look=null;let dy=a.homeYaw-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*2)}a.g.rotation.y=a.yaw;play(a.I,"Idle",.35,1);const dc=cam.position.distanceTo(a.g.position);if(dc<70)a.I.mixer.update(dt);return}
+ function tickOne(a,dt){let sp=0;if(a.stay){a.y=heightAt(a.x,a.z,a.y==null?climbH(a.x,a.z):a.y);a.g.position.set(a.x,a.y,a.z);if(a.wait>0){a.wait-=dt;if(a.look){let dy=Math.atan2(a.look.x-a.x,a.look.z-a.z)-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*4)}}else{a.look=null;let dy=a.homeYaw-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*2)}a.g.rotation.y=a.yaw;play(a.I,"Idle",.35,1);const dc=cam.position.distanceTo(a.g.position);if(dc<70)a.I.mixer.update(dt);return}
   if(a.wait>0){a.wait-=dt;if(a.look&&!a.path.length){let dy=Math.atan2(a.look.x-a.x,a.look.z-a.z)-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*4)}}
   else{if(!a.path.length)next(a);const w=a.path[0];const d=stepTo(a,w.x,w.z,1.9*SF,dt);sp=1;if(d<.5){a.lastD=null;a.path.shift();if(!a.path.length)a.wait=a.look?5+Math.random()*8:2+Math.random()*6}}
-  a.g.position.set(a.x,heightAt(a.x,a.z),a.z);a.g.rotation.y=a.yaw;play(a.I,sp?"Walk":"Idle",sp?.2:.35,1);
+  a.y=heightAt(a.x,a.z,a.y==null?climbH(a.x,a.z):a.y);a.g.position.set(a.x,a.y,a.z);a.g.rotation.y=a.yaw;play(a.I,sp?"Walk":"Idle",sp?.2:.35,1);
   /* 석희 11/30 15시 34분: 사람을 나눠 보여 줘도 참가기업은 바이어에게 다 보여야. 바이어끼리는 덜 보이게. 참가기업 명찰은 거리 제한 없이 보이고 바이어는 가까운 사람만 */const dc=cam.position.distanceTo(a.g.position);a.g.visible=a.prof.role==="ex"||dc<260;if(dc<70)a.I.mixer.update(dt);else if(dc<160&&(a.sk=(a.sk||0)+1)%3===0)a.I.mixer.update(dt*3)}
  /* 등록 안내 데스크 뒤에 서 있는 안내 직원. KAISAR 신전 안내 데스크 상인(keeper)과 같은 자리 */
  const KEEP=[];function keeper(g,col,i){KEEP.push({g,col,i})}
@@ -1201,6 +1201,7 @@ var FEET=0,ROME=null,CAMY=null;/* 석희 12/1 19시 36분: 점프. PC는 Space, 
 function inStair(x,z){return STAIRN>0&&Math.abs(x)<STAIRW/2&&z>PADZ1&&z<=PADZ1+STAIRN*STEPD}
 function inWall(x,z){return !inPad(x,z)&&Math.abs(x)<=PADX+WALLT&&z>=PADZ0-WALLT&&z<=PADZ1+WALLT&&!(Math.abs(x)<STAIRW/2&&z>PADZ1)}
 function heightAt(x,z,feet){if(!ROME||inPad(x,z))return hallH(x,z);if(inStair(x,z)){/* 석희 11/30 20시 2분 밖 계단에서 몸이 잠김: 칸 윗면보다 한 칸 낮게 계산하던 것(ceil)을 고침. 칸 사이는 부드럽게 이어 오르내림이 튀지 않게 */const q=(z-PADZ1)/STEPD,i=Math.min(STAIRN-1,Math.floor(q)),u=q-i,xx=Math.min(1,Math.max(0,u/.4)),sm=xx*xx*(3-2*xx);return -i*STEPH+(i>0?(1-sm)*STEPH:0)}const r=toRome(x,z);return ROME.standAt(r.x,r.z,(feet==null?FEET:feet)+SITE.g)-SITE.g}
+function climbH(x,z){let y=heightAt(x,z,-1e4);for(let i=0;i<8;i++){const n=heightAt(x,z,y);if(n<=y+.002)break;y=n}return y}
 function insideHall(x,z){return Math.abs(x)<IX&&z<IZF&&z>IZB}
 function solid(x,z){const inOuter=Math.abs(x)<=WX+.3&&z<=WZF+.3&&z>=WZB-.3,inInner=Math.abs(x)<IX-.3&&z<IZF-.3&&z>IZB+.3;
  if(inOuter&&!inInner&&!(Math.abs(x)<DOORW/2-.6&&z>IZF-1))return true;
