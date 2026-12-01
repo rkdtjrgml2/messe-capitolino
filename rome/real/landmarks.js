@@ -71,19 +71,41 @@ function clump(out,cell,cx,cy,cz,size,flat,R,ctr,nCards){const u0=(cell%2)*.5,v0
 function blob(rx,ry,rz,cy,R,det,lump){const g=new THREE.IcosahedronGeometry(1,det);const p=g.attributes.position;const seed=R()*10;
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const f=1+lump*(Math.sin(x*3.1+seed)*Math.sin(y*2.7+seed*1.3)*Math.sin(z*3.3+seed*.7));p.setXYZ(i,x*rx*f,cy+y*ry*f,z*rz*f)}
  g.computeVertexNormals();return g}
-function paint(g,c){const n=g.attributes.position.count,a=new Float32Array(n*3);const col=new THREE.Color(c);for(let i=0;i<n;i++){a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b}g.setAttribute("color",new THREE.BufferAttribute(a,3));if(!g.attributes.uv)g.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(n*2),2));return g}
+function paint(g,c){const n=g.attributes.position.count,a=new Float32Array(n*3);const col=new THREE.Color(c).convertSRGBToLinear();for(let i=0;i<n;i++){a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b}g.setAttribute("color",new THREE.BufferAttribute(a,3));if(!g.attributes.uv)g.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(n*2),2));return g}
 
 /* ---------- the four species: wood, leaf cards, inner core, far LOD ---------- */
-function stonePine(R){/* Pinus pinea: straight bare trunk 12 to 16 m, forks into a few limbs that carry a flat wide umbrella */
- const wood=[],leaves=[],core=[];const H=13.5;const lean=[(R()-.5)*.9,(R()-.5)*.9];
- const tr=[];for(let i=0;i<=8;i++){const t=i/8;tr.push([lean[0]*t*t+Math.sin(t*5)*.15,t*H*.78,lean[1]*t*t])}wood.push(tube(tr,tr.map((_,i)=>.42*(1-i/8*.55)),9));
- const top=tr[8];const crownY=H*.88,CR=6.2;const ctr=[top[0],crownY,top[2]];
- const nl=5;for(let k=0;k<nl;k++){const a=k/nl*TAU+R()*.6;const reach=CR*(.45+R()*.35);const pts=[top,[top[0]+Math.cos(a)*reach*.45,top[1]+1.4,top[2]+Math.sin(a)*reach*.45],[top[0]+Math.cos(a)*reach,crownY-.3+R()*.6,top[2]+Math.sin(a)*reach]];
-  const g=tube(pts,[.26,.17,.07],6);wood.push(g)}
- for(let k=0;k<78;k++){const a=R()*TAU,r=Math.sqrt(R())*CR;const dome=1-(r/CR)**2;clump(leaves,0,ctr[0]+Math.cos(a)*r,crownY+dome*1.6+(R()-.5)*.5,ctr[2]+Math.sin(a)*r,2.8+R()*1.0,true,R,ctr,2)}
- core.push(blob(CR*.8,1.0,CR*.8,crownY+.8,R,2,.14));
- const far=[paint(tube([tr[0],tr[4],tr[8]],[.42,.32,.2],5),0x6b4a36),paint(blob(CR,1.4,CR,crownY+.8,R,1,.15),0x46603a)];
- return {wood,leaves,core,far,H}}
+/* crown cushion: a lumpy blob whose underside is pressed flat (foliage masses hang over air, the top is domed) */
+function cushion(rx,ry,rz,cx,cy,cz,R,det,lump,under){const g=blob(rx,ry,rz,0,R,det,lump);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){let y=p.getY(i);if(y<0)y*=under;p.setXYZ(i,p.getX(i)+cx,y+cy,p.getZ(i)+cz)}g.computeVertexNormals();return g}
+/* vertex colour with sky and shade: darker under the masses and inside, lighter on the sunlit top */
+function paintShade(g,c,y0,y1,dark){const n=g.attributes.position.count,a=new Float32Array(n*3);const col=new THREE.Color(c);const p=g.attributes.position,nr=g.attributes.normal;
+ for(let i=0;i<n;i++){const t=Math.min(1,Math.max(0,(p.getY(i)-y0)/Math.max(.01,y1-y0)));const up=nr?nr.getY(i)*.5+.5:1;const f=(dark+(1-dark)*t)*(.8+.35*up)*(.93+.14*Math.sin(i*12.9898)*.5);
+  a[i*3]=col.r*f;a[i*3+1]=col.g*f;a[i*3+2]=col.b*f}
+ g.setAttribute("color",new THREE.BufferAttribute(a,3));if(!g.attributes.uv)g.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(n*2),2));return g}
+/* crown mass colours follow the leaf colour of real/palette.js (one place for every colour) */
+function crownCol(k,mix,mixTo){const P=window.ROME_PALETTE||{};const c=new THREE.Color(P.leaf||"#3fa83a").convertSRGBToLinear();if(mixTo!==undefined)c.lerp(new THREE.Color(mixTo).convertSRGBToLinear(),mix);return c.multiplyScalar(k)}
+function stonePine(R){/* Pinus pinea (reference: Roman umbrella pines of the Palatine, Villa Borghese, Via Appia):
+   12 to 20 m tall, a clear trunk to about two thirds of the height that forks into 2 or 3 stems; each stem splits into
+   upswept limbs that end in separate rounded foliage cushions; together they make an umbrella 9 to 14 m wide and only
+   3 to 4 m deep, domed on top, flat and dark underneath, with gaps of sky between the cushions */
+ const wood=[],leaves=[],core=[],farC=[];const H=13+R()*3;const lean=[(R()-.5)*1.4,(R()-.5)*1.4];
+ const fork=H*(.6+R()*.08);const tr=[];for(let i=0;i<=7;i++){const t=i/7;tr.push([lean[0]*t*t+Math.sin(t*4+R())*.18,t*fork,lean[1]*t*t+Math.cos(t*3)*.1])}
+ wood.push(tube(tr,tr.map((_,i)=>.46*(1-i/7*.4)),10));const top=tr[7];
+ const CR=5+R()*1.6,crownY=H-1.6;const ctr=[top[0],crownY,top[2]];const cush=[];
+ const ns=2+(R()<.5?1:0);for(let s=0;s<ns;s++){const a=s/ns*TAU+R()*.8;const sr=CR*.3;
+  const mid=[top[0]+Math.cos(a)*sr,fork+(crownY-fork)*.55,top[2]+Math.sin(a)*sr];wood.push(tube([top,[top[0]+Math.cos(a)*sr*.4,fork+.9,top[2]+Math.sin(a)*sr*.4],mid],[.3,.25,.2],8));
+  const nl=3+Math.floor(R()*2);for(let k=0;k<nl;k++){const b=a+(k-(nl-1)/2)*(1.5/nl)+(R()-.5)*.35;const reach=CR*(.45+R()*.45);
+   const end=[top[0]+Math.cos(b)*reach,crownY-.4+R()*.7-(reach/CR)*.5,top[2]+Math.sin(b)*reach];
+   wood.push(tube([mid,[(mid[0]+end[0])/2,(mid[1]+end[1])/2+.5,(mid[2]+end[2])/2],end],[.18,.12,.06],6));cush.push([end,1-reach/CR*.4])}}
+ cush.push([[top[0]+(R()-.5),crownY+.5,top[2]+(R()-.5)],1.2]);
+ for(const [e,w] of cush){const rx=(1.9+R()*1.2)*(.8+.3*w),ry=1.5+R()*.6,rz=rx*(.75+R()*.4);
+  core.push(cushion(rx*.82,ry*.8,rz*.82,e[0],e[1]+.35,e[2],R,2,.2,.6));farC.push(cushion(rx*1.02,ry,rz*1.02,e[0],e[1]+.35,e[2],R,2,.28,.6));
+  const nc=Math.round(9+rx*3);for(let k=0;k<nc;k++){const a=R()*TAU,r=Math.sqrt(R());const v=r*Math.PI/2;
+   const x=e[0]+Math.cos(a)*rx*r*.95,z=e[2]+Math.sin(a)*rz*r*.95,y=e[1]+.35+Math.cos(v)*ry*.85-(R()<.25?ry*.5:0);
+   clump(leaves,0,x,y,z,1.9+R()*.9,R()<.6,R,[e[0],e[1],e[2]],2)}}
+ const y0=crownY-1.8,y1=crownY+2;core.forEach(g=>paintShade(g,crownCol(.8),y0,y1,.4));
+ const far=[paint(tube([tr[0],tr[3],tr[7]],[.46,.38,.28],5),0x6b4a36),...farC.map(g=>paintShade(g,crownCol(.85),y0,y1,.4))];
+ return {wood,leaves,core,far,H,shaded:true}}
 function cypress(R){/* Cupressus sempervirens: a dark narrow flame 14 to 18 m tall, 2 m wide */
  const wood=[],leaves=[],core=[];const H=16,W=1.15;wood.push(tube([[0,0,0],[0,2,0],[0,H*.5,0]],[.25,.2,.1],7));
  const prof=t=>W*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.08)),.75)*(1-.25*t)+.05;
@@ -91,18 +113,24 @@ function cypress(R){/* Cupressus sempervirens: a dark narrow flame 14 to 18 m ta
  const lat=[];for(let i=0;i<=14;i++){const t=i/14;lat.push([prof(t)*.92,1+t*(H-1)])}lat[0][0]=.05;lat[14][0]=.02;
  const g=new THREE.LatheGeometry(lat.map(p=>new THREE.Vector2(p[0],p[1])),9);{const p=g.attributes.position;for(let i=0;i<p.count;i++){const f=1+.1*Math.sin(p.getY(i)*2.3+Math.atan2(p.getZ(i),p.getX(i))*3);p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}g.computeVertexNormals()}
  core.push(g.clone());const gf=new THREE.LatheGeometry(lat.filter((_,i)=>i%2===0).map(p=>new THREE.Vector2(p[0]*1.05,p[1])),7);
- const far=[paint(gf,0x3e5e34)];return {wood,leaves,core,far,H}}
+ core.forEach(g=>paintShade(g,crownCol(.55),1,16,.5));const far=[paintShade(gf,crownCol(.6),1,16,.55)];return {wood,leaves,core,far,H,shaded:true}}
 function olive(R){/* Olea europaea: short twisted trunk, two or three leaning stems, open rounded silver crown */
  const wood=[],leaves=[],core=[];const H=6;const n=2+Math.floor(R()*2);const ends=[];
  for(let k=0;k<n;k++){const a=k/n*TAU+R();const pts=[[0,0,0],[Math.cos(a)*.3,.9,Math.sin(a)*.3],[Math.cos(a)*.9+(R()-.5)*.4,2.0,Math.sin(a)*.9],[Math.cos(a)*1.6,3.1+R()*.5,Math.sin(a)*1.6]];
   wood.push(tube(pts,[.34,.27,.18,.1],7));ends.push(pts[3]);for(let j=0;j<2;j++){const b=a+(j?.7:-.7);const q=[pts[2],[pts[2][0]+Math.cos(b)*1.4,pts[2][1]+1.6,pts[2][2]+Math.sin(b)*1.4]];wood.push(tube(q,[.1,.04],5));ends.push(q[1])}}
  const ctr=[0,4.2,0];for(let k=0;k<80;k++){const e=ends[k%ends.length];const a=R()*TAU,r=R()*1.6;clump(leaves,2,e[0]+Math.cos(a)*r,e[1]+.5+(R()-.3)*1.3,e[2]+Math.sin(a)*r,1.5+R()*.6,false,R,ctr,2)}
- core.push(blob(1.9,1.0,1.9,4.1,R,2,.25));
- const far=[paint(tube([[0,0,0],[0,2.4,0]],[.32,.2],5),0x6e6658),paint(blob(2.9,1.7,2.9,4.1,R,1,.2),0x7f8a66)];return {wood,leaves,core,far,H}}
+ /* open irregular crown: one silver green mass per limb end, gaps between them */
+ const fc=[];for(const e of ends.filter((_,i)=>i%3!==2||R()<.5)){const r=.9+R()*.5;core.push(cushion(r*.8,r*.6,r*.8,e[0],e[1]+.5,e[2],R,2,.3,.6));fc.push(cushion(r*1.1,r*.8,r*1.1,e[0],e[1]+.5,e[2],R,1,.25,.6))}
+ core.forEach(g=>paintShade(g,crownCol(.8,.45,0x8a9878),2.6,5.6,.5));
+ const far=[paint(tube([[0,0,0],[0,2.4,0]],[.32,.2],5),0x6e6658),...fc.map(g=>paintShade(g,crownCol(.9,.45,0x8a9878),2.6,5.6,.5))];return {wood,leaves,core,far,H,shaded:true}}
 function laurel(R){/* Laurus nobilis: dense dark oval crown on several stems, 6 to 8 m */
  const wood=[],leaves=[],core=[];const H=7;for(let k=0;k<3;k++){const a=k/3*TAU+R();wood.push(tube([[0,0,0],[Math.cos(a)*.4,1.5,Math.sin(a)*.4],[Math.cos(a)*.8,3,Math.sin(a)*.8]],[.16,.12,.06],6))}
  const ctr=[0,4.3,0];for(let k=0;k<110;k++){const v=new THREE.Vector3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar(.75+R()*.3);clump(leaves,3,v.x*2.1,4.3+v.y*2.6,v.z*2.1,1.4+R()*.5,false,R,ctr,2)}
- core.push(blob(1.55,2.0,1.55,4.3,R,2,.15));const far=[paint(tube([[0,0,0],[0,2,0]],[.2,.12],5),0x4c443a),paint(blob(2.2,2.8,2.2,4.3,R,1,.15),0x34532e)];return {wood,leaves,core,far,H}}
+ /* dense oval made of a few overlapping masses, so the outline is bumpy rather than one ball */
+ const fc=[];for(let k=0;k<5;k++){const a=k/5*TAU+R(),r=k?.9:0;const cx=Math.cos(a)*r,cz=Math.sin(a)*r,cy=4.3+(k?(R()-.3)*1.4:.3);
+  core.push(cushion(1.1+R()*.3,1.3+R()*.4,1.1+R()*.3,cx,cy,cz,R,2,.18,.8));fc.push(cushion(1.5,1.8,1.5,cx*1.2,cy,cz*1.2,R,1,.15,.8))}
+ core.forEach(g=>paintShade(g,crownCol(.62),2.2,6.8,.45));
+ const far=[paint(tube([[0,0,0],[0,2,0]],[.2,.12],5),0x4c443a),...fc.map(g=>paintShade(g,crownCol(.7),2.2,6.8,.45))];return {wood,leaves,core,far,H,shaded:true}}
 
 const leafMat=new THREE.MeshStandardMaterial({map:LEAF,alphaTest:.45,side:THREE.DoubleSide,roughness:.78,metalness:0,envMapIntensity:.35});
 const leafDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:LEAF,alphaTest:.45,side:THREE.DoubleSide});
@@ -127,6 +155,8 @@ function trees(){const Z=K.Z,heightAt=K.heightAt,rectIn=K.rectIn;const R3=rnd(5)
  for(let i=0;i<26;i++){for(const s of[-1,1]){const x=170+i*7.5,z=402+s*6+i*1.2;if(free(x,z,3))pts.push({x,z,y:heightAt(x,z),sp:"cyp",r:R3()})}}
  /* laurels flank the house of Augustus and the temple of Apollo (recorded: the laurels at Augustus' door) */
  for(const [x,z] of[[150,322],[156,346],[188,322],[184,348],[140,300],[200,300]])if(free(x,z,3))pts.push({x,z,y:heightAt(x,z),sp:"laurel",r:R3()});
+ /* trees a building planted itself (the cypresses on the Mausoleum of Augustus) */
+ for(const p of(window.__romeTrees||[]))pts.push(p);
  /* the solid world: a plain trunk for every tree, kept in the scene but not drawn */
  if(K.COLMESH&&pts.length){const gs=pts.map(p=>{const r=p.sp==="pine"?.38:p.sp==="cyp"?.3:.32;const g=new THREE.CylinderGeometry(r,r*1.15,2.6,8,1,false);g.translate(p.x,p.y+1.3,p.z);return g});
   const cm=new THREE.Mesh(K.merge(gs),new THREE.MeshBasicMaterial());cm.visible=false;K.scene.add(cm);cm.userData.hiddenCol=true;cm.userData.treeCol=true;K.COLMESH.push(cm)}
@@ -140,7 +170,7 @@ function trees(){const Z=K.Z,heightAt=K.heightAt,rectIn=K.rectIn;const R3=rnd(5)
   const mk=(g,m,sh,n)=>{const im=new THREE.InstancedMesh(g,m,n);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);im.count=0;im.visible=false;im.frustumCulled=false;im.castShadow=sh;im.receiveShadow=true;K.scene.add(im);return im};
   const vOf=list.map(p=>Math.floor(p.r*3)%3);const nV=[0,1,2].map(v=>vOf.filter(x=>x===v).length);
   const S={list,vOf,near:V.map((v,vi)=>{const n=Math.max(1,nV[vi]);const leaf=mk(mergeAll(v.leaves),leafMat,true,n);leaf.customDepthMaterial=leafDepth;
-    return {wood:mk(mergeAll(v.wood),woodM,true,n),leaf,core:mk(mergeAll(v.core.map(g=>paint(g,SP[k].core))),coreM,true,n)}}),
+    return {wood:mk(mergeAll(v.wood),woodM,true,n),leaf,core:mk(mergeAll(v.shaded?v.core:v.core.map(g=>paint(g,SP[k].core))),coreM,true,n)}}),
    far:mk(mergeAll(V[0].far),farM,true,list.length)};
   /* per tree transform: size and rotation; colour variation per instance */
   const col=new THREE.Color();S.mats=list.map(p=>{const s=(k==="pine"?.85:.8)+p.r*.45;const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),p.r*97%TAU);
@@ -1737,6 +1767,10 @@ B.pons=function(b){const F=frame(b.cx,b.cz,b.ang,0),W=b.W,a=b.ang*Math.PI/180,ca
  const pp=new THREE.Shape();pp.moveTo(xa,deck(xa)-.3);for(let i=0;i<=40;i++){const x=xa+i*Ltot/40;pp.lineTo(x,deck(x)+1.1)}for(let i=40;i>=0;i--){const x=xa+i*Ltot/40;pp.lineTo(x,deck(x)-.3)}
  for(const s of[-1,1]){const g=new THREE.ExtrudeGeometry(pp,{depth:.45,bevelEnabled:false});g.translate(0,0,s>0?W/2-.45:-W/2);put(g,"travertine",F)}
  {const g=new THREE.PlaneGeometry(Ltot,W-.9,40,1);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,deck(p.getX(i))+.03);put(g,"selceT",F)}
+ /* pointed cutwaters on the piers, up to the springing (Pons Aemilius) */
+ if(b.cut){let x=xa;for(const p of b.parts){if(p[0]==="p"){const xc=x+p[1]/2,pw=p[1],h=SPR+1-BOT;for(const s of[-1,1]){const c=new THREE.Shape();c.moveTo(xc-pw/2,s*W/2);c.lineTo(xc,s*(W/2+pw*.62));c.lineTo(xc+pw/2,s*W/2);c.lineTo(xc-pw/2,s*W/2);
+   const g=new THREE.ExtrudeGeometry(c,{depth:h,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,BOT+h,0);put(g,"travertine",F);
+   const k=new THREE.ConeGeometry(pw*.5,2.2,3,1);k.rotateY(s>0?Math.PI/2:-Math.PI/2);put(k,"travertine",mul(F,M(xc,BOT+h+1.1,s*(W/2+pw*.21)),SC(1,1,1.24)))}}x+=p[1]}}
  if(b.insc){const id="inscr_"+b.id;MAT[id]=inscriptionMat(b.insc,7,1.4);for(const s of[-1,1])put(new THREE.PlaneGeometry(7,1.4),id,mul(F,M(0,deck(0)-1.6,s*(W/2+.03)),RY(s>0?0:Math.PI)),true)}
  for(const e of[xa,xb])levelRect(b.cx+e*ca,b.cz+e*sa,b.ang,8,W+4,gy(e)-.05,6,false);
  b._busy=true};
@@ -1747,7 +1781,14 @@ for(const e of[
   cert:{pos:"rec",size:"rec",look:"rec"},note:"서기전 62년 도로 감독관 루키우스 파브리키우스가 지음. 길이 62 m, 폭 5.5 m, 24.5 m 아치 둘, 가운데 교각의 작은 홍수용 아치, 응회암 심에 벽돌과 트래버틴 마감, 아치 위 비문은 기록. 지금도 쓰는 로마에서 가장 오래된 다리. 강둑으로 내려가는 경사와 난간은 추정"},
  {id:"pons_cestius",type:"pons",ko:"케스티우스 다리",la:"Pons Cestius",cx:-521,cz:195.3,ang:106.8,L:79,W:8.2,crown:18,mat:"travertine",
   parts:[["a",15.5],["s",5.8,2.9],["p",6.4,0],["s",23.65,9],["p",6.4,0],["s",5.8,2.9],["a",15.5]],
-  cert:{pos:"rec",size:"rec",look:"est"},note:"서기전 46년 무렵. 1880년대에 다시 짓기 전 길이 48 m, 폭 8.2 m, 가운데 23.65 m 아치와 양옆 5.8 m 아치는 기록(지금 다리의 가운데 아치가 옛것). 지금 강폭에 맞춘 양끝 둑과 아치 높이는 추정"}
+  cert:{pos:"rec",size:"rec",look:"est"},note:"서기전 46년 무렵. 1880년대에 다시 짓기 전 길이 48 m, 폭 8.2 m, 가운데 23.65 m 아치와 양옆 5.8 m 아치는 기록(지금 다리의 가운데 아치가 옛것). 지금 강폭에 맞춘 양끝 둑과 아치 높이는 추정"},
+ {id:"pons_aemilius",type:"pons",ko:"아이밀리우스 다리",la:"Pons Aemilius",cx:-369.8,cz:278.7,ang:167,L:156,W:9,crown:19.5,mat:"travertine",cut:true,
+  parts:[["a",6],["s",12,3.5],["p",7,0],["s",13,4.5],["p",8,4.6],["s",24,9.5],["p",8,4.6],["s",24,9.5],["p",8,4.6],["s",22,8],["p",7,0],["s",11,3.5],["a",6]],
+  cert:{pos:"rec",size:"est",look:"est"},note:"로마 최초의 돌다리. 서기전 179년 교각, 서기전 142년 아치, 아우구스투스가 고침. 강 가운데 남은 아치 하나(폰테 로토)의 자리와 방향은 OSM 실측, 남은 아치 폭 약 24 m, 교각의 뾰족한 물가름돌과 홍수 구멍은 남은 유적대로. 아치 여섯 개 구성, 길이(지금 강폭에 맞춤)와 높이는 추정"},
+ {id:"pons_aelius",type:"pons",ko:"아일리우스 다리",la:"Pons Aelius",cx:-1420.1,cz:-1123.4,ang:86.4,L:135,W:10.95,crown:18.4,mat:"travertine",cut:true,
+  parts:[["a",4],["s",7,3],["p",4,0],["s",7,3],["p",6,0],["s",18,8.5],["p",7,4.2],["s",18,8.5],["p",7,4.2],["s",18,8.5],["p",6,0],["s",7,3],["p",4,0],["s",7,3],["p",4,0],["s",7,3],["a",4]],
+  insc:["IMP·CAESAR·DIVI·TRAIANI·PARTHICI·FILIVS","DIVI·NERVAE·NEPOS·TRAIANVS·HADRIANVS·AVG","PONTIF·MAX·TRIB·POTEST·XVIII·COS·III·P·P·FECIT"],
+  cert:{pos:"rec",size:"rec",look:"est"},note:"서기 134년 하드리아누스가 자기 영묘로 건너가려고 놓은 다리(지금의 산탄젤로 다리). 가운데 큰 아치 셋과 양쪽 경사로의 작은 아치(영묘 쪽 둘, 시내 쪽 셋), 폭 10.95 m, 길이 약 135 m, 영묘와 한 줄로 놓인 위치는 기록. 비문은 중세 순례 안내서(아인지델른)에 옮겨 적힌 대로. 아치 높이와 난간은 추정. 베르니니의 천사상은 1600년대 것이라 넣지 않음"}
 ])if(!K.Z.buildings.some(b=>b.id===e.id))K.Z.buildings.push(e);
 
 /* the travertine ship's prow at the downstream tip of the Tiber Island (first century BC, remains with the staff of Aesculapius) */

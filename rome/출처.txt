@@ -1,1 +1,2 @@
-capitolino-world colosseum-accurate d15ac2c (2026-11-30 복사, 읽기 전용 원본, 이 폴더는 복사본)
+capitolino-world main 3ab746c (2026-12-01 갱신, #91 오벨리스크까지, 읽기 전용 원본, 이 폴더는 복사본)
+이전: 889284e (#67)

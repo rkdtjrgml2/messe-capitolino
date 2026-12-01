@@ -153,15 +153,15 @@ setTimeout(function(){if(document.getElementById("load"))help("slow")},40000)})(
 <!-- v0.4 카피톨리노 3D 로마 복사본 (capitolino-world d15ac2c). 원본은 읽기만 함 -->
 <script>window.ROME_EMBED=true</script>
 <script src="rome/vendor/BufferGeometryUtils.js"></script>
-<script src="rome/real/palette.js"></script><script src="rome/real/air.js"></script><script src="rome/real/landmarks.js"></script><script src="rome/real/colosseum.js"></script><script src="rome/real/materials.js"></script><script src="rome/real/circus.js"></script><script src="rome/real/forum.js"></script><script src="rome/real/roads.js"></script><script src="rome/real/real.js"></script>
+<script src="rome/real/palette.js"></script><script src="rome/real/air.js"></script><script src="rome/real/flora.js"></script><script src="rome/real/landmarks.js"></script><script src="rome/real/colosseum.js"></script><script src="rome/real/materials.js"></script><script src="rome/real/circus.js"></script><script src="rome/real/forum.js"></script><script src="rome/real/roads.js"></script><script src="rome/real/real.js"></script><script>/* 로마 시민(people.js 복사본)이 부르는 assets/human.glb는 이미 받는 a/rome_human.wasm과 같은 파일 */THREE.DefaultLoadingManager.setURLModifier(u=>u==="assets/human.glb"?"a/rome_human.wasm":u)</script><script src="rome/real/people.js"></script>
 <script>
-const IMGS={ph_stone:"a/ph_stone.webp",ph_stone_n:"a/ph_stone_n.webp",ph_sand:"a/ph_sand.webp",ph_sand_n:"a/ph_sand_n.webp",mf_floor:"a/mf_floor.webp",mf_floor_r:"a/mf_floor_r.webp",mf_wall:"a/mf_wall.webp",mf_rosso:"a/mf_rosso.webp",mf_white:"a/mf_white.webp",mf_nero:"a/mf_nero.webp"};
+const IMGS={ph_stone:"a/ph_stone.webp",ph_stone_n:"a/ph_stone_n.webp",ph_sand:"a/ph_sand.webp",ph_sand_n:"a/ph_sand_n.webp",mf_floor:"a/mf_floor.webp",mf_floor_r:"a/mf_floor_r.webp",mf_wall:"a/mf_wall.webp",mf_rosso:"a/mf_rosso.webp",mf_white:"a/mf_white.webp",mf_nero:"a/mf_nero.webp",mf_band:"a/mf_band.webp"};
 /* ===== Messe Capitolino 시제품 0.4 (11/30 저녁, 1홀 카이사르를 카피톨리노 3D 로마 지형 위 대전차 경기장 동남쪽 끝 너머에 얹음. 로마는 capitolino-world d15ac2c 복사본을 읽기만 함) 이전 0.2 (11/30 이름 확정, 7개 언어, 원로원 바이어, 등록 데스크). 신전 건물과 재질은 KAISAR 3D 신전 코드(커밋 aac29a7)에서 가져옴 ===== */
 const NAME={full:"MESSE CAPITOLINO",short:"MESSE CAPITOLINO",host:"messe.capitolino.org"};/* 석희 11/30 14시 59분 확정: 메세 프랑크푸르트처럼 Messe Capitolino 자체를 고유명사로, 약어 없음, 주소 messe.capitolino.org */
 /* 언어 7개 세트. KAISAR 3D 신전과 같은 순서와 이름. 석희 11/30 14시 58분: 그대로 7개, 나중에 늘림. 늘릴 때는 LANGS, LNAME, TR에 한 칸씩 더함 */
 /* 시험 접속 표시 (석희 12/1 1시 50분: 나 말고도 접속자가 조금 있는데? 우리 자동 시험 브라우저는 접속자 수와 기록에서 뺌) */
 /* 석희 12/1 15시 44분: 휴대폰에 옛 화면이 남아 있었음. 새 버전이 올라가면 열려 있는 화면도 스스로 새로 고침 */
-window.BUILD="1796119499";(function(){const chk=()=>fetch(location.pathname+"?bv="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/window\.BUILD="(\d+)"/);if(m&&m[1]!==window.BUILD&&!/^__/.test(window.BUILD)){let n=0;try{n=+sessionStorage.getItem("bvr")||0}catch(e){}if(n<3){try{sessionStorage.setItem("bvr",n+1)}catch(e){}const u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString())}}}).catch(()=>{});setTimeout(chk,4000);setInterval(chk,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})})();
+window.BUILD="1796120302";(function(){const chk=()=>fetch(location.pathname+"?bv="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/window\.BUILD="(\d+)"/);if(m&&m[1]!==window.BUILD&&!/^__/.test(window.BUILD)){let n=0;try{n=+sessionStorage.getItem("bvr")||0}catch(e){}if(n<3){try{sessionStorage.setItem("bvr",n+1)}catch(e){}const u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString())}}}).catch(()=>{});setTimeout(chk,4000);setInterval(chk,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})})();
 window.TESTRUN=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||!!navigator.webdriver||new URLSearchParams(location.search).has("test");
 window.SENATE=new URLSearchParams(location.search).get("ppl")==="senate";/* 석희 12/1 2시 28분: 원로원 토가가 걸을 때 깨짐. 3D 로마 복원 캐릭터를 기본으로 되돌리고 원로원은 ?ppl=senate 로만 */window.CALM=new URLSearchParams(location.search).get("walk")!=="run";/* 석희 12/1 2시 3분 점잖은 걸음은 캐릭터와 상관없이 유지 */
 const LANGS=["en","ko","ja","zh","es","ar","fr","de","it","tr"],LNAME={en:"English",ko:"한국어",ja:"日本語",zh:"中文",es:"Español",ar:"العربية",fr:"Français",de:"Deutsch",it:"Italiano",tr:"Türkçe"};/* 석희 12/1 1시: 힌디어 빼고 영어 맨 앞, 불어 독어 이태리어 터키어 추가 */
@@ -476,7 +476,11 @@ function wallTex(){const W=2048,H=2048;const c=document.createElement("canvas");
  for(const s of[-1,1])mk(IX-DOORW/2-1.2,s*(IX+DOORW/2+1.2)/2,IZF-.25,Math.PI)}
 /* 바닥. 스캔 대리석 판(크레마와 카라라 엇갈림, 네로 띠와 마름모, 금 실선), 광택과 은은한 반사. 석희 12/1 18시 51분 */
 {const rx=2*IX/4,ry=(IZF-IZB)/4;const fm=new THREE.MeshStandardMaterial({map:mfTex("mf_floor",rx,ry,1),roughnessMap:mfTex("mf_floor_r",rx,ry),roughness:.55,metalness:0,envMap:hallEnv(),envMapIntensity:.9});
- const f=new THREE.Mesh(new THREE.PlaneGeometry(2*IX,IZF-IZB),fm);f.rotation.x=-Math.PI/2;f.position.set(0,PH+.02,(IZF+IZB)/2);f.receiveShadow=true;S.add(f)}
+ const f=new THREE.Mesh(new THREE.PlaneGeometry(2*IX,IZF-IZB),fm);f.rotation.x=-Math.PI/2;f.position.set(0,PH+.02,(IZF+IZB)/2);f.receiveShadow=true;S.add(f)
+ /* 석희 12/1 19시 11분: 베르사유 궁전 같은 최고급 대리석. 칼라카타 금빛 결 흰 대리석과 네로 마르퀴나 사선 체크, 벽 둘레 붉은 대리석 띠와 금 실선 */
+ {const bw=1.6,bm=new THREE.MeshStandardMaterial({map:mfTex("mf_band",1,1,1),roughness:.3,envMap:hallEnv(),envMapIntensity:.6,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});const LZ=IZF-IZB,CZ=(IZF+IZB)/2;
+  const strip=(w,d,x,z,rx,ry)=>{const mm=bm.clone();mm.map=mfTex("mf_band",rx,ry,1);const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mm);p.rotation.x=-Math.PI/2;p.position.set(x,PH+.03,z);p.receiveShadow=true;S.add(p);for(const s of[-1,1]){const g=new THREE.Mesh(new THREE.PlaneGeometry(w>d?w:.08,w>d?.08:d),M.gold);g.rotation.x=-Math.PI/2;g.position.set(x+(w>d?0:s*w/2),PH+.035,z+(w>d?s*d/2:0));S.add(g)}};
+  for(const s of[-1,1])strip(bw,LZ,s*(IX-bw/2),CZ,1,LZ/3);strip(2*IX-2*bw,bw,0,IZB+bw/2,(2*IX)/3,1);strip(2*IX-2*bw,bw,0,IZF-bw/2,(2*IX)/3,1)}}
 /* 베르사유식 평평한 천장. 흰 대리석 들보로 큰 칸을 나누고 칸마다 하늘 천장화, 가장자리 오목한 처마, 가운데 KAISAR 위 둥근 빛 구멍. 석희 11/27 22시 56분, 23시 20분 */
 {const LZ=IZF-IZB,CZ=(IZF+IZB)/2;
  /* 천장도 벽과 같은 흰 대리석. 나무색, 하늘 그림 빼고 돌로 통일. 석희 11/27 23시 30분 */
@@ -819,7 +823,7 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
   g.traverse(m=>{if(m.isMesh){m.userData={type:"booth",i:s.i};pickables.push(m)}})}
 
  /* 큰 길 붉은 카펫과 천장에 매단 둥근 조명. 실제 박람회장 주 통로처럼 */
- {const len=H.D-6;/* 석희 12/1 18시 51분: 카펫이 조악해 보여 큰 길은 광택 나는 붉은 대리석(로소) 띠로 바꿈. 양옆 금 띠는 유지 */const cm=new THREE.MeshStandardMaterial({map:mfTex("mf_rosso",(G.MA-4)/3,len/3,1),roughness:.68,metalness:0,envMap:hallEnv(),envMapIntensity:.35,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});const c=new THREE.Mesh(new THREE.PlaneGeometry(G.MA-4,len),cm);c.rotation.x=-Math.PI/2;c.position.set(H.cx,H.y+.04,H.cz-1);c.receiveShadow=true;S.add(c);
+ {const len=H.D-6;/* 석희 12/1 18시 51분: 카펫이 조악해 보여 큰 길은 광택 나는 붉은 대리석(로소) 띠로 바꿈. 양옆 금 띠는 유지 */const cm=new THREE.MeshStandardMaterial({map:mfTex("mf_rosso",1,len/4,1),color:0xd9d2c6,roughness:.5,metalness:0,envMap:hallEnv(),envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});const c=new THREE.Mesh(new THREE.PlaneGeometry(G.MA-4,len),cm);c.rotation.x=-Math.PI/2;c.position.set(H.cx,H.y+.04,H.cz-1);c.receiveShadow=true;S.add(c);
   for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(.22,len),M.gold);e.rotation.x=-Math.PI/2;e.position.set(H.cx+sx*(G.MA/2-1.85),H.y+.045,H.cz-1);S.add(e)}
   /* 석희 11/30 19시 8분: 떠 있는 고리 전등이 이상해 천장에 붙은 둥근 조명으로 */const ringG=new THREE.CylinderGeometry(3.2,3.6,.35,40),ringM=new THREE.MeshStandardMaterial({color:0xfff1d0,emissive:0xffe2a8,emissiveIntensity:1.1}),zs=[];for(let z=IZF-30;z>IZB+10;z-=34)zs.push(z);
   const rings=new THREE.InstancedMesh(ringG,ringM,zs.length*3);let k=0;for(const z of zs)for(const x of[-38,0,38]){if(Math.abs(x-LG.x)<LG.hx&&Math.abs(z-LG.z)<LG.hz&&x===0){rings.setMatrixAt(k++,mat4(0,-999,0));continue}rings.setMatrixAt(k++,mat4(x,CEIL-.2,z))}rings.frustumCulled=false;S.add(rings)}
@@ -1591,9 +1595,13 @@ function loadRome(){if(!window.RomeMap){console.warn("[rome] scripts missing");r
    for(let i=0;i<STAIRN;i++){const y=-(i+1)*STEPH;const ht=y-bot;box(STAIRW,Math.max(.1,ht+STEPH),STEPD,M.stone,0,(bot+y+STEPH)/2,PADZ1+i*STEPD+STEPD/2,{cast:false,tile:6})}
    for(const sx of[-1,1]){const d=STAIRN*STEPD;box(1.6,hh,d,M.marble,sx*(STAIRW/2+.8),cy,PADZ1+d/2,{tile:6})}
    console.log("[rome] podium",lo.toFixed(1),"stairs",STAIRN)}
-  ROME=api;ROMEX={g:romeG,cam:fcam,P:RP};
+  ROME=api;ROMEX={g:romeG,cam:fcam,P:RP};/* 12/1 로마 최신본(#91): 풀꽃(flora.js)은 게임의 장면과 카메라 고리를 찾음. 로마 좌표 카메라를 넘김 */window.__gfxHooks={scene:romeG,camera:fcam};
   /* 로마 쪽 야누스 문: 명소 앞에서 박람회 홀로 */
   for(const s of RSPOTS){const fx=-Math.sin(s.yaw),fz=-Math.cos(s.yaw);const px=s.x+fx*16+Math.cos(s.yaw)*13,pz=s.z+fz*16-Math.sin(s.yaw)*13;/* 도착한 눈앞을 가리지 않게 오른쪽 앞에 */const y=api.heightAt(px,pz);janus(romeG,px,y,pz,s.yaw);const l=toLocal(px,pz);PORTALS.push({x:l.x,z:l.z})}
+  /* 석희 12/1 19시 12분: 3D 로마에서 그린 건물을 많이 가져와 달라. 로마 최신본의 이름 있는 건물을 모두 전체 지도 명소 목록에 올림. 건물 앞 빈 땅을 찾아 그쪽에서 건물을 보게 섬 */
+  try{const seen=new Set(RSPOTS.map(s=>s.ko));const bs=(api.Z&&api.Z.buildings)||[];for(const b of bs){if(!b.ko||b.cx==null||/로마의 길/.test(b.ko))continue;const key=b.ko.replace(/\s*\(.*\)$/,"");if(/수도교/.test(key)&&[...seen].some(k=>k.startsWith(key)))continue;if(seen.has(b.ko)||[...seen].some(k=>k.startsWith(key)))continue;
+    const R0=Math.max(b.L||40,b.W||40)/2+14,a0=-(b.ang||0)*Math.PI/180;let best=null;for(let k=0;k<12&&!best;k++){const a=a0+k*Math.PI/6;for(const rr of[R0,R0+12,R0+26]){const px=b.cx+Math.cos(a)*rr,pz=b.cz+Math.sin(a)*rr;const y=api.heightAt(px,pz);if(y<8)continue;if(api.blocked(px,pz,y+.5))continue;best={x:px,z:pz};break}}
+    if(!best)continue;seen.add(b.ko);RSPOTS.push({id:b.id,ko:b.ko,la:b.la||b.ko,x:best.x,z:best.z,yaw:Math.atan2(-(b.cx-best.x),-(b.cz-best.z))})}console.log("[rome] spots",RSPOTS.length)}catch(e){console.warn("[rome] spots",e)}
   console.log("[rome] ready",Math.round(performance.now()-t0),"ms");window.__romeReady=true;tryReveal()
  }).catch(e=>{console.warn("[rome]",e);readyReveal()})}
 function romeTick(dt){if(!ROME)return;const r=toRome(cam.position.x,cam.position.z);ROMEX.cam.position.set(r.x,cam.position.y+SITE.g,r.z);const p=toRome(P.x,P.z);ROMEX.P.x=p.x;ROMEX.P.z=p.z;ROMEX.P.y=FEET+SITE.g;try{ROME.tick(dt,performance.now())}catch(e){}}
