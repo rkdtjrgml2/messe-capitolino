@@ -643,7 +643,7 @@ function levelRect(cx,cz,ang,L,W,y,blend,cutOnly){const T=K.T;const a=ang*Math.P
   const dd=Math.max(u,v,0);if(dd>blend)continue;const k=j*T.nx+i;const t=blend>0?dd/blend:1;const want=Math.round((y*(1-t))*10+T.h[k]*t);
   if(dd<=0.01){if(!cutOnly||T.h[k]>y*10)T.h[k]=Math.round(y*10)}else if(!cutOnly||T.h[k]>want)T.h[k]=want}}
 /* flat plane (no volume, so it never makes a hidden floor): local x by z at height y */
-function plane(F,mat,x,y,z,L,W,rep){const g=new THREE.PlaneGeometry(L,W);g.rotateX(-Math.PI/2);if(rep){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*L/rep,uv.getY(i)*W/rep)}const Wm=mul(F,M(x,y,z));put(g,mat,Wm,!!rep);/* 박람회 복사본: 포장 바닥 자리를 들풀이 피하도록 기록 (석희 12/1 19시 38분) */try{const e=Wm.elements;(window.__paved=window.__paved||[]).push({cx:e[12],cz:e[14],a:Math.atan2(e[2],e[0]),L,W,top:e[13]})}catch(_){}}
+function plane(F,mat,x,y,z,L,W,rep){const g=new THREE.PlaneGeometry(L,W);g.rotateX(-Math.PI/2);if(rep){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*L/rep,uv.getY(i)*W/rep)}put(g,mat,mul(F,M(x,y,z)),!!rep)}
 /* a peristyle: columns on the inner line, a lean-to tiled roof sloping in to the court, a back wall with doors */
 function peristyle(F,cx,cz,L,W,y,ch,ord,dep,o){o=o||{};const iL=L-2*dep,iW=W-2*dep,sp=o.sp||3.4;
  const nx=Math.max(2,Math.round(iL/sp)),nz=Math.max(2,Math.round(iW/sp));
