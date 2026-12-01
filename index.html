@@ -155,13 +155,13 @@ setTimeout(function(){if(document.getElementById("load"))help("slow")},40000)})(
 <script src="rome/vendor/BufferGeometryUtils.js"></script>
 <script src="rome/real/palette.js"></script><script src="rome/real/air.js"></script><script src="rome/real/landmarks.js"></script><script src="rome/real/colosseum.js"></script><script src="rome/real/materials.js"></script><script src="rome/real/circus.js"></script><script src="rome/real/forum.js"></script><script src="rome/real/roads.js"></script><script src="rome/real/real.js"></script>
 <script>
-const IMGS={ph_stone:"a/ph_stone.webp",ph_stone_n:"a/ph_stone_n.webp",ph_sand:"a/ph_sand.webp",ph_sand_n:"a/ph_sand_n.webp"};
+const IMGS={ph_stone:"a/ph_stone.webp",ph_stone_n:"a/ph_stone_n.webp",ph_sand:"a/ph_sand.webp",ph_sand_n:"a/ph_sand_n.webp",mf_floor:"a/mf_floor.webp",mf_floor_r:"a/mf_floor_r.webp",mf_wall:"a/mf_wall.webp",mf_rosso:"a/mf_rosso.webp",mf_white:"a/mf_white.webp",mf_nero:"a/mf_nero.webp"};
 /* ===== Messe Capitolino 시제품 0.4 (11/30 저녁, 1홀 카이사르를 카피톨리노 3D 로마 지형 위 대전차 경기장 동남쪽 끝 너머에 얹음. 로마는 capitolino-world d15ac2c 복사본을 읽기만 함) 이전 0.2 (11/30 이름 확정, 7개 언어, 원로원 바이어, 등록 데스크). 신전 건물과 재질은 KAISAR 3D 신전 코드(커밋 aac29a7)에서 가져옴 ===== */
 const NAME={full:"MESSE CAPITOLINO",short:"MESSE CAPITOLINO",host:"messe.capitolino.org"};/* 석희 11/30 14시 59분 확정: 메세 프랑크푸르트처럼 Messe Capitolino 자체를 고유명사로, 약어 없음, 주소 messe.capitolino.org */
 /* 언어 7개 세트. KAISAR 3D 신전과 같은 순서와 이름. 석희 11/30 14시 58분: 그대로 7개, 나중에 늘림. 늘릴 때는 LANGS, LNAME, TR에 한 칸씩 더함 */
 /* 시험 접속 표시 (석희 12/1 1시 50분: 나 말고도 접속자가 조금 있는데? 우리 자동 시험 브라우저는 접속자 수와 기록에서 뺌) */
 /* 석희 12/1 15시 44분: 휴대폰에 옛 화면이 남아 있었음. 새 버전이 올라가면 열려 있는 화면도 스스로 새로 고침 */
-window.BUILD="1796107591";(function(){const chk=()=>fetch(location.pathname+"?bv="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/window\.BUILD="(\d+)"/);if(m&&m[1]!==window.BUILD&&!/^__/.test(window.BUILD)){let n=0;try{n=+sessionStorage.getItem("bvr")||0}catch(e){}if(n<3){try{sessionStorage.setItem("bvr",n+1)}catch(e){}const u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString())}}}).catch(()=>{});setTimeout(chk,4000);setInterval(chk,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})})();
+window.BUILD="1796119499";(function(){const chk=()=>fetch(location.pathname+"?bv="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/window\.BUILD="(\d+)"/);if(m&&m[1]!==window.BUILD&&!/^__/.test(window.BUILD)){let n=0;try{n=+sessionStorage.getItem("bvr")||0}catch(e){}if(n<3){try{sessionStorage.setItem("bvr",n+1)}catch(e){}const u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString())}}}).catch(()=>{});setTimeout(chk,4000);setInterval(chk,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})})();
 window.TESTRUN=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||!!navigator.webdriver||new URLSearchParams(location.search).has("test");
 window.SENATE=new URLSearchParams(location.search).get("ppl")==="senate";/* 석희 12/1 2시 28분: 원로원 토가가 걸을 때 깨짐. 3D 로마 복원 캐릭터를 기본으로 되돌리고 원로원은 ?ppl=senate 로만 */window.CALM=new URLSearchParams(location.search).get("walk")!=="run";/* 석희 12/1 2시 3분 점잖은 걸음은 캐릭터와 상관없이 유지 */
 const LANGS=["en","ko","ja","zh","es","ar","fr","de","it","tr"],LNAME={en:"English",ko:"한국어",ja:"日本語",zh:"中文",es:"Español",ar:"العربية",fr:"Français",de:"Deutsch",it:"Italiano",tr:"Türkçe"};/* 석희 12/1 1시: 힌디어 빼고 영어 맨 앞, 불어 독어 이태리어 터키어 추가 */
@@ -267,6 +267,9 @@ const M={
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(120,120);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;M.paving=new THREE.MeshStandardMaterial({map:t,roughness:.9})}
 /* 실제 사진 질감. Poly Haven CC0 (marble_01 석회암 블록, gravelly_sand 흙바닥). 석희 11/28 0시 06분 밖이 너무 하얗고 흙바닥 신경 써 달라 */
 function phTex(k,rep,srgb){const t=new THREE.TextureLoader().load(IMGS[k]);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+/* 석희 12/1 18시 51분: 홀 안 바닥과 벽을 고급 대리석으로. 스캔 대리석(ambientCG CC0, Marble014 크레마, Marble021 카라라, Marble006 네로)과 은은한 반사용 환경맵 */
+let ENVM=null;function hallEnv(){if(ENVM)return ENVM;try{const es=new THREE.Scene();es.background=new THREE.Color(0xd9cdb8);const bm=(c,e)=>new THREE.MeshBasicMaterial({color:c,side:THREE.BackSide});const room=new THREE.Mesh(new THREE.BoxGeometry(40,14,40),bm(0xcfc3ae));room.position.y=6;es.add(room);for(const [x,z] of[[-10,-10],[10,-10],[-10,10],[10,10],[0,0]]){const l=new THREE.Mesh(new THREE.CircleGeometry(3.2,24),new THREE.MeshBasicMaterial({color:0xfff4dc}));l.rotation.x=Math.PI/2;l.position.set(x,12.9,z);es.add(l)}for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(40,6),new THREE.MeshBasicMaterial({color:0x7a2a20}));w.position.set(0,1.5,s*19.9);w.rotation.y=s>0?Math.PI:0;es.add(w)}const pg=new THREE.PMREMGenerator(R);ENVM=pg.fromScene(es,.02).texture;pg.dispose()}catch(e){ENVM=null}return ENVM}
+function mfTex(k,rx,ry,srgb){const t=phTex(k,1,srgb);t.repeat.set(rx,ry);return t}
 M.paving=new THREE.MeshStandardMaterial({map:phTex("ph_sand",500,1),normalMap:phTex("ph_sand_n",500),normalScale:new THREE.Vector2(1.2,1.2),roughness:.95,color:0xcdc1ae});
 M.stone=new THREE.MeshStandardMaterial({map:phTex("ph_stone",1,1),normalMap:phTex("ph_stone_n",1),normalScale:new THREE.Vector2(1.4,1.4),roughness:.62,color:0xcfc5b6});
 function box(w,h,d,m,x,y,z,o={}){const bg=new THREE.BoxGeometry(w,h,d);if(o.tile){/* 면마다 실제 크기만큼 질감을 반복해 늘어나 보이지 않게 */const uv=bg.attributes.uv,T=o.tile,sz=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let v=0;v<4;v++){const k=f*4+v;uv.setXY(k,uv.getX(k)*sz[f][0]/T,uv.getY(k)*sz[f][1]/T)}}const b=new THREE.Mesh(bg,m);b.position.set(x,y,z);b.castShadow=o.cast!==false;b.receiveShadow=true;if(o.ry)b.rotation.y=o.ry;S.add(b);return b}
@@ -467,18 +470,13 @@ function wallTex(){const W=2048,H=2048;const c=document.createElement("canvas");
  /* 아래 굽도리. 짙은 회색 바르딜리오 대리석 */
  /* 아래 굽도리는 폼페이 테라코타 붉은 점토 색으로 살짝 포인트. 석희 11/27 23시 30분 아이디어 */const dy=py+ph;x.fillStyle="#8e5544";x.fillRect(0,dy,W,H-dy);veins(0,dy,W,H-dy,"rgba(235,200,170,.22)",24);mould(dy,10,"#f2eee7","#bfb6a8");
  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
-{const wt=wallTex(),H=SPR-PH,SEG=34;
- const mk=(len,x,z,ry)=>{const t=wt.clone();t.needsUpdate=true;t.repeat.set(len/SEG,1);const m=new THREE.Mesh(new THREE.PlaneGeometry(len,H),new THREE.MeshStandardMaterial({map:t,roughness:.32,metalness:.02,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.position.set(x,PH+H/2,z);m.rotation.y=ry;m.receiveShadow=true;S.add(m)};
+{const H=SPR-PH,SEG=34;/* 석희 12/1 18시 51분: 벽도 스캔 대리석 (위 카라라 블록, 금 실선, 네로 테 카라라 판, 붉은 대리석 굽도리) */
+ const mk=(len,x,z,ry)=>{const t=mfTex("mf_wall",len/SEG,1,1);t.wrapT=THREE.ClampToEdgeWrapping;const m=new THREE.Mesh(new THREE.PlaneGeometry(len,H),new THREE.MeshStandardMaterial({map:t,roughness:.28,metalness:0,envMap:hallEnv(),envMapIntensity:.45,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.position.set(x,PH+H/2,z);m.rotation.y=ry;m.receiveShadow=true;S.add(m)};
  /* 멀리서 벽 무늬가 깜빡이던 것(석희 11/28 0시 08분). 돌 벽과 무늬 판이 너무 붙어 있어 깊이 다툼이 남. 띄우고 깊이 보정 */mk(IZF-IZB,-IX+.06,(IZF+IZB)/2,Math.PI/2);mk(IZF-IZB,IX-.06,(IZF+IZB)/2,-Math.PI/2);mk(2*IX,0,IZB+.06,0);
  for(const s of[-1,1])mk(IX-DOORW/2-1.2,s*(IX+DOORW/2+1.2)/2,IZF-.25,Math.PI)}
-/* 바닥. 큰 대리석 판과 붉은 반암 띠 */
-{const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d");
- const cols=["#efe8dc","#e6ddcd","#f2ece2","#e9e0d0"];
- for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=cols[(i+j*3)%4];x.fillRect(i*256,j*256,256,256);x.strokeStyle="rgba(140,125,105,.25)";for(let k=0;k<5;k++){x.lineWidth=.6+Math.random()*1.5;x.beginPath();let px=i*256+Math.random()*256,py=j*256+Math.random()*256;x.moveTo(px,py);for(let q=0;q<8;q++){px+=Math.random()*50-20;py+=Math.random()*40-20;x.lineTo(px,py)}x.stroke()}}
- x.fillStyle="#5a1a15";x.fillRect(0,0,1024,7);x.fillRect(0,0,7,1024);
- x.fillStyle="rgba(90,80,70,.4)";for(let i=1;i<4;i++){x.fillRect(i*256,0,2,1024);x.fillRect(0,i*256,1024,2)}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2*IX/16,(IZF-IZB)/16);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
- const f=new THREE.Mesh(new THREE.PlaneGeometry(2*IX,IZF-IZB),new THREE.MeshStandardMaterial({map:t,roughness:.3,metalness:.02}));f.rotation.x=-Math.PI/2;f.position.set(0,PH+.02,(IZF+IZB)/2);f.receiveShadow=true;S.add(f)}
+/* 바닥. 스캔 대리석 판(크레마와 카라라 엇갈림, 네로 띠와 마름모, 금 실선), 광택과 은은한 반사. 석희 12/1 18시 51분 */
+{const rx=2*IX/4,ry=(IZF-IZB)/4;const fm=new THREE.MeshStandardMaterial({map:mfTex("mf_floor",rx,ry,1),roughnessMap:mfTex("mf_floor_r",rx,ry),roughness:.55,metalness:0,envMap:hallEnv(),envMapIntensity:.9});
+ const f=new THREE.Mesh(new THREE.PlaneGeometry(2*IX,IZF-IZB),fm);f.rotation.x=-Math.PI/2;f.position.set(0,PH+.02,(IZF+IZB)/2);f.receiveShadow=true;S.add(f)}
 /* 베르사유식 평평한 천장. 흰 대리석 들보로 큰 칸을 나누고 칸마다 하늘 천장화, 가장자리 오목한 처마, 가운데 KAISAR 위 둥근 빛 구멍. 석희 11/27 22시 56분, 23시 20분 */
 {const LZ=IZF-IZB,CZ=(IZF+IZB)/2;
  /* 천장도 벽과 같은 흰 대리석. 나무색, 하늘 그림 빼고 돌로 통일. 석희 11/27 23시 30분 */
@@ -688,7 +686,7 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
   for(const s of SLOTS){const b=base(s);for(const p of parts){off.makeTranslation(p[0],p[1],p[2]);m4.multiplyMatrices(b,off);if(p[3]&&p[3](s))m4.scale(new THREE.Vector3(0,0,0));im.setMatrixAt(k++,m4)}}
   im.instanceMatrix.needsUpdate=true;S.add(im);if(pick!==false){im.userData={type:"slot",div:parts.length};pickables.push(im)}return im}
  const wallM=M.marble;
- if(FLAT){/* 평면 부스 벽: 대리석 판, 위 금테, 아래 받침 */inst(new THREE.BoxGeometry(3.0,3.5,.24),M.marble,[[0,1.75,0]]);inst(new THREE.BoxGeometry(3.04,.06,.28),M.gold,[[0,3.52,0]],0,false);inst(new THREE.BoxGeometry(3.04,.14,.3),M.marble,[[0,.07,0]],0,false)}else{
+ if(FLAT){/* 평면 부스 벽: 대리석 판, 위 금테, 아래 받침. 12/1 18시 51분 스캔 카라라로 */const slabM=new THREE.MeshStandardMaterial({map:mfTex("mf_white",1,1.17,1),roughness:.22,envMap:hallEnv(),envMapIntensity:.6});inst(new THREE.BoxGeometry(3.0,3.5,.24),slabM,[[0,1.75,0]]);inst(new THREE.BoxGeometry(3.04,.06,.28),M.gold,[[0,3.52,0]],0,false);inst(new THREE.BoxGeometry(3.04,.14,.3),M.marble,[[0,.07,0]],0,false)}else{
  const carpet=inst(new THREE.BoxGeometry(2.96,.05,2.96),new THREE.MeshStandardMaterial({roughness:.95}),[[0,.025,0]]);
  SLOTS.forEach((s,k)=>{col.setHex(0x8f8170);if(s.b)col.setHex(0x5e1414);carpet.setColorAt(k,col)});carpet.instanceColor.needsUpdate=true;
  /* v0.4 석조 부스. 석희 11/30 18시 36분: 뚝딱뚝딱 짓는 가건물이 아니라 석조, 부조, 조각상으로 진짜 로마 시대처럼 멋있게.
@@ -821,7 +819,7 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
   g.traverse(m=>{if(m.isMesh){m.userData={type:"booth",i:s.i};pickables.push(m)}})}
 
  /* 큰 길 붉은 카펫과 천장에 매단 둥근 조명. 실제 박람회장 주 통로처럼 */
- {const len=H.D-6;/* 석희 11/30 19시 9분: 카펫 고급스럽게. 짙은 진홍 바탕에 잔 마름모 무늬와 금색 점 */const ct=textTex(256,256,(x,w,h)=>{x.fillStyle="#5e1414";x.fillRect(0,0,w,h);x.strokeStyle="rgba(30,4,4,.45)";x.lineWidth=3;for(let i=-w;i<w*2;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i+h,h);x.stroke();x.beginPath();x.moveTo(i,h);x.lineTo(i+h,0);x.stroke()}x.fillStyle="rgba(201,160,80,.55)";for(let i=0;i<w;i+=32)for(let j=0;j<h;j+=32){x.beginPath();x.arc(i+16,j+16,2.2,0,7);x.fill()}for(let n=0;n<2500;n++){x.fillStyle=`rgba(0,0,0,${Math.random()*.08})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}});ct.wrapS=ct.wrapT=THREE.RepeatWrapping;ct.repeat.set((G.MA-4)/3,len/3);ct.anisotropy=8;const cm=new THREE.MeshStandardMaterial({map:ct,roughness:1,color:0xffffff});const c=new THREE.Mesh(new THREE.PlaneGeometry(G.MA-4,len),cm);c.rotation.x=-Math.PI/2;c.position.set(H.cx,H.y+.04,H.cz-1);c.receiveShadow=true;S.add(c);
+ {const len=H.D-6;/* 석희 12/1 18시 51분: 카펫이 조악해 보여 큰 길은 광택 나는 붉은 대리석(로소) 띠로 바꿈. 양옆 금 띠는 유지 */const cm=new THREE.MeshStandardMaterial({map:mfTex("mf_rosso",(G.MA-4)/3,len/3,1),roughness:.68,metalness:0,envMap:hallEnv(),envMapIntensity:.35,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});const c=new THREE.Mesh(new THREE.PlaneGeometry(G.MA-4,len),cm);c.rotation.x=-Math.PI/2;c.position.set(H.cx,H.y+.04,H.cz-1);c.receiveShadow=true;S.add(c);
   for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(.22,len),M.gold);e.rotation.x=-Math.PI/2;e.position.set(H.cx+sx*(G.MA/2-1.85),H.y+.045,H.cz-1);S.add(e)}
   /* 석희 11/30 19시 8분: 떠 있는 고리 전등이 이상해 천장에 붙은 둥근 조명으로 */const ringG=new THREE.CylinderGeometry(3.2,3.6,.35,40),ringM=new THREE.MeshStandardMaterial({color:0xfff1d0,emissive:0xffe2a8,emissiveIntensity:1.1}),zs=[];for(let z=IZF-30;z>IZB+10;z-=34)zs.push(z);
   const rings=new THREE.InstancedMesh(ringG,ringM,zs.length*3);let k=0;for(const z of zs)for(const x of[-38,0,38]){if(Math.abs(x-LG.x)<LG.hx&&Math.abs(z-LG.z)<LG.hz&&x===0){rings.setMatrixAt(k++,mat4(0,-999,0));continue}rings.setMatrixAt(k++,mat4(x,CEIL-.2,z))}rings.frustumCulled=false;S.add(rings)}
@@ -845,13 +843,17 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
   for(const sx of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,CEIL-PH-19,4),M.bronze);w.position.set(cx+sx*7.5,(CEIL+PH+19)/2,cz);S.add(w)}}
  /* 비즈니스 라운지. 가운데 둥근 빛 구멍 아래 */
  {const g=new THREE.Group();g.position.set(LG.x,PH,LG.z);S.add(g);
-  const rug=textTex(512,512,(x,w,h)=>{x.fillStyle="#5a1a15";x.fillRect(0,0,w,h);x.strokeStyle="#c9a050";x.lineWidth=10;x.strokeRect(14,14,w-28,h-28);x.lineWidth=3;x.strokeRect(34,34,w-68,h-68)});
-  const r=new THREE.Mesh(new THREE.PlaneGeometry(2*LG.hx-12,2*LG.hz-8),new THREE.MeshStandardMaterial({map:rug,roughness:.95}));r.rotation.x=-Math.PI/2;r.position.y=.055;g.add(r);
-  const tabM=new THREE.MeshStandardMaterial({color:0xd3cabc,roughness:.4}),stM=new THREE.MeshStandardMaterial({color:0x6b1a1a,roughness:.7});
+  /* 석희 12/1 18시 51분: 라운지 깔개와 테이블이 조악. 깔개 대신 네로 대리석 상감과 금 테, 테이블은 카라라 상판과 금 테, 청동 받침, 의자는 청동 다리 위 진홍 벨벳 쿠션 */
+  {const iw=2*LG.hx-12,ih=2*LG.hz-8;const r=new THREE.Mesh(new THREE.PlaneGeometry(iw,ih),new THREE.MeshStandardMaterial({map:mfTex("mf_nero",iw/3,ih/3,1),roughness:.2,envMap:hallEnv(),envMapIntensity:.8,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));r.rotation.x=-Math.PI/2;r.position.y=.05;g.add(r);
+   for(const [w,d,x,z] of[[iw+.5,.25,0,ih/2],[iw+.5,.25,0,-ih/2],[.25,ih,iw/2,0],[.25,ih,-iw/2,0]]){const e=new THREE.Mesh(new THREE.PlaneGeometry(w,d),M.gold);e.rotation.x=-Math.PI/2;e.position.set(x,.056,z);g.add(e)}}
+  const topM=new THREE.MeshStandardMaterial({map:mfTex("mf_white",1,1,1),roughness:.15,envMap:hallEnv(),envMapIntensity:1}),brM=new THREE.MeshStandardMaterial({color:0x7a5a32,metalness:.85,roughness:.32,envMap:hallEnv(),envMapIntensity:1}),velM=new THREE.MeshStandardMaterial({color:0x6a0f16,roughness:.95});
   const T=[];for(const tx of[-22,-14,14,22])for(const tz of[-14,-5,5,14])T.push([tx,tz]);
-  const tops=new THREE.InstancedMesh(new THREE.CylinderGeometry(.75,.75,.06,24),tabM,T.length),legs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.25,.74,10),tabM,T.length),seats=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.28,.46,14),stM,T.length*4);
-  T.forEach(([tx,tz],i)=>{tops.setMatrixAt(i,mat4(tx,.77,tz));legs.setMatrixAt(i,mat4(tx,.37,tz));for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;seats.setMatrixAt(i*4+k,mat4(tx+Math.cos(a)*1.25,.23,tz+Math.sin(a)*1.25))}COLS.push([LG.x+tx,LG.z+tz,1.7])});
-  for(const m of[tops,legs,seats]){m.frustumCulled=false;g.add(m)}
+  const pedG=new THREE.LatheGeometry([[0,0],[.42,0],[.42,.05],[.3,.09],[.12,.16],[.09,.35],[.11,.5],[.08,.62],[.2,.7],[.24,.72],[0,.72]].map(([r,y])=>new THREE.Vector2(r,y)),28);
+  const tops=new THREE.InstancedMesh(new THREE.CylinderGeometry(.8,.8,.07,48),topM,T.length),rims=new THREE.InstancedMesh(new THREE.TorusGeometry(.8,.025,8,48),M.gold,T.length),legs=new THREE.InstancedMesh(pedG,brM,T.length);
+  const cush=new THREE.InstancedMesh(new THREE.CylinderGeometry(.3,.3,.14,24),velM,T.length*4),sl=new THREE.InstancedMesh(new THREE.CylinderGeometry(.05,.17,.34,12),brM,T.length*4),rimS=new THREE.InstancedMesh(new THREE.TorusGeometry(.3,.02,6,24),M.gold,T.length*4);
+  const rx=new THREE.Matrix4().makeRotationX(Math.PI/2);
+  T.forEach(([tx,tz],i)=>{tops.setMatrixAt(i,mat4(tx,.755,tz));legs.setMatrixAt(i,mat4(tx,0,tz));rims.setMatrixAt(i,new THREE.Matrix4().makeTranslation(tx,.755,tz).multiply(rx));for(let k=0;k<4;k++){const a=k*Math.PI/2+.4,sx=tx+Math.cos(a)*1.3,sz=tz+Math.sin(a)*1.3;cush.setMatrixAt(i*4+k,mat4(sx,.41,sz));sl.setMatrixAt(i*4+k,mat4(sx,.17,sz));rimS.setMatrixAt(i*4+k,new THREE.Matrix4().makeTranslation(sx,.34,sz).multiply(rx))}COLS.push([LG.x+tx,LG.z+tz,1.7])});
+  for(const m of[tops,rims,legs,cush,sl,rimS]){m.frustumCulled=false;m.castShadow=true;g.add(m)}
   const potM=new THREE.MeshStandardMaterial({color:0xcbc2b2,roughness:.55}),leafM=new THREE.MeshStandardMaterial({color:0x2c4423,roughness:.85,flatShading:true});
   for(const px of[-28,28])for(const pz of[-20,0,20]){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.6,.45,.9,16),potM);pot.position.set(px,.45,pz);g.add(pot);/* 석희 11/30 19시 9분: 원뿔 나무 대신 잎 덩어리를 겹친 사이프러스 */for(let q=0;q<7;q++){const r=.75-q*.08,lf=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),leafM);lf.scale.set(1,1.5,1);lf.position.set(px+(Math.random()-.5)*.18,1.35+q*.55,pz+(Math.random()-.5)*.18);lf.rotation.y=q;g.add(lf)}const rim=new THREE.Mesh(new THREE.TorusGeometry(.6,.05,6,24),M.gold);rim.rotation.x=Math.PI/2;rim.position.set(px,.9,pz);g.add(rim);COLS.push([LG.x+px,LG.z+pz,.9])}
   const st=textTex(1024,256,(x,w,h)=>{x.fillStyle="#2a0a09";x.fillRect(0,0,w,h);x.strokeStyle="#c9a050";x.lineWidth=8;x.strokeRect(8,8,w-16,h-16);x.textAlign="center";x.textBaseline="middle";x.fillStyle="#f3d58a";fitText(x,ML(TXF.lounge),900,84,"700 $px Georgia,'Noto Serif KR',serif");x.fillText(ML(TXF.lounge),w/2,100);x.fillStyle="#e8d8b0";x.font="500 40px system-ui";x.fillText(ML(TXF.loungeSub),w/2,190)});
