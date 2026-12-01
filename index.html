@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<!doctype html><html lang="ko"><head><meta http-equiv="Cache-Control" content="no-cache"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Messe Capitolino</title>
 <!-- 링크 미리보기 그림 카드 (석희 12/1 13시 9분: 링크 붙이면 그림 카드가 안 뜸, 처음 들어갈 때 시작 화면이 멋있음) -->
 <meta name="description" content="고대 로마에서 열리는 국제박람회. An international expo taking place in ancient Rome.">
@@ -160,6 +160,8 @@ const IMGS={ph_stone:"a/ph_stone.webp",ph_stone_n:"a/ph_stone_n.webp",ph_sand:"a
 const NAME={full:"MESSE CAPITOLINO",short:"MESSE CAPITOLINO",host:"messe.capitolino.org"};/* 석희 11/30 14시 59분 확정: 메세 프랑크푸르트처럼 Messe Capitolino 자체를 고유명사로, 약어 없음, 주소 messe.capitolino.org */
 /* 언어 7개 세트. KAISAR 3D 신전과 같은 순서와 이름. 석희 11/30 14시 58분: 그대로 7개, 나중에 늘림. 늘릴 때는 LANGS, LNAME, TR에 한 칸씩 더함 */
 /* 시험 접속 표시 (석희 12/1 1시 50분: 나 말고도 접속자가 조금 있는데? 우리 자동 시험 브라우저는 접속자 수와 기록에서 뺌) */
+/* 석희 12/1 15시 44분: 휴대폰에 옛 화면이 남아 있었음. 새 버전이 올라가면 열려 있는 화면도 스스로 새로 고침 */
+window.BUILD="1796107591";(function(){const chk=()=>fetch(location.pathname+"?bv="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/window\.BUILD="(\d+)"/);if(m&&m[1]!==window.BUILD&&!/^__/.test(window.BUILD)){let n=0;try{n=+sessionStorage.getItem("bvr")||0}catch(e){}if(n<3){try{sessionStorage.setItem("bvr",n+1)}catch(e){}const u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString())}}}).catch(()=>{});setTimeout(chk,4000);setInterval(chk,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})})();
 window.TESTRUN=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||!!navigator.webdriver||new URLSearchParams(location.search).has("test");
 window.SENATE=new URLSearchParams(location.search).get("ppl")==="senate";/* 석희 12/1 2시 28분: 원로원 토가가 걸을 때 깨짐. 3D 로마 복원 캐릭터를 기본으로 되돌리고 원로원은 ?ppl=senate 로만 */window.CALM=new URLSearchParams(location.search).get("walk")!=="run";/* 석희 12/1 2시 3분 점잖은 걸음은 캐릭터와 상관없이 유지 */
 const LANGS=["en","ko","ja","zh","es","ar","fr","de","it","tr"],LNAME={en:"English",ko:"한국어",ja:"日本語",zh:"中文",es:"Español",ar:"العربية",fr:"Français",de:"Deutsch",it:"Italiano",tr:"Türkçe"};/* 석희 12/1 1시: 힌디어 빼고 영어 맨 앞, 불어 독어 이태리어 터키어 추가 */
