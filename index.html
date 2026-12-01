@@ -70,6 +70,7 @@ form legend{font:700 14px Georgia,serif;color:var(--red);padding:0 6px}
 #gN{display:flex;gap:10px;justify-content:center;margin:14px 0}#gN div{background:rgba(255,240,210,.08);border:1px solid rgba(201,160,80,.6);border-radius:12px;padding:10px 14px}#gN b{display:block;font:800 24px Georgia,serif;color:#f3d58a}
 .gbtn{display:block;width:100%;margin:10px 0;font-size:16px;padding:13px}
 #gL{margin-top:12px}#gL .btn{padding:6px 8px;font-size:12px}
+.mapw .pkw.big{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid #d8c9a6;touch-action:pan-x pan-y pinch-zoom}.mapw .pkw.big svg{width:auto;max-width:none;border:0;border-radius:0}.mapw .pkw.big g{cursor:pointer}.mapw .pkw.big g.on rect,.mapw .pkw.big rect.on{stroke:#1f6fd0;stroke-width:2.5}
 .mapw svg{width:100%;max-width:330px;display:block;margin:0 auto;height:auto;background:#efe6d6;border-radius:10px;border:1px solid #d8c9a6}.mapw svg .z{cursor:pointer}.mapw svg .z:hover{opacity:.8}
 .zlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}.zlist .btn{margin:0;font-size:12px;padding:8px}
 @media (max-width:600px){#seats{top:60px}#live{top:94px}#gate h1{font-size:26px}}
@@ -129,7 +130,8 @@ img.flg{width:18px;height:13.5px;vertical-align:-2px;border-radius:2px;box-shado
 
 /* 석희 12/1 2시 8분: 시작 화면에서는 서류가방 숨김 */body:has(#gate) #bBag,body:has(#gate) #bagM{display:none!important}
 
-/* 석희 12/1 2시 14분 등록 현황판 */#stats{position:fixed;left:12px;top:126px;max-width:min(300px,62vw);background:rgba(18,14,10,.78);color:#f3e6c4;border:1px solid rgba(214,176,98,.55);border-radius:10px;padding:6px 10px;font:600 11.5px/1.45 system-ui;pointer-events:none;z-index:3}#stats .st{font-weight:700;color:#e8c77a;margin-bottom:2px}#stats .sr{display:flex;flex-wrap:wrap;gap:2px 10px}#stats .sr b{color:#fff4d8}#stats .su{opacity:.7;font-size:10.5px;margin-top:2px}
+/* 석희 12/1 2시 14분 등록 현황판 */body:has(#ov[style*="flex"]) #stats,body:has(#ov[style*="flex"]) #live{display:none!important}
+#stats{position:fixed;left:12px;top:126px;max-width:min(300px,62vw);background:rgba(18,14,10,.78);color:#f3e6c4;border:1px solid rgba(214,176,98,.55);border-radius:10px;padding:6px 10px;font:600 11.5px/1.45 system-ui;pointer-events:none;z-index:3}#stats .st{font-weight:700;color:#e8c77a;margin-bottom:2px}#stats .sr{display:flex;flex-wrap:wrap;gap:2px 10px}#stats .sr b{color:#fff4d8}#stats .su{opacity:.7;font-size:10.5px;margin-top:2px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><div id="brand">MESSE CAPITOLINO<small id="sub"></small></div><div class="tb"><span class="grp"><button id="bHall"></button><button id="bMap"></button></span><span class="grp"><button id="bPick"></button><button id="bFind"></button></span><button id="bMy"></button><button id="bShare"></button><button id="bSnd"></button><button id="bLang">EN</button><button id="bBadge" hidden></button><button id="bCards" hidden></button></div></div>
@@ -627,6 +629,8 @@ const LAYOUT={/* 배치표. 나중에 주 단위로 새 배치표(version)를 �
  assign:{kaisar:0,robot:2,home:8},/* 회사 id: 섹터 번호. 그 섹터 가운데 큰 길 쪽 첫 칸에 놓음 */
 };
 const SLOTS=[];/* 석희 11/30 20시 29분 부스가 작아 잘 안 보임. 사람은 실제 크기 그대로, 부스를 키우는 비교용 배율 ?bk=1.5 등 [안] */const BK=(()=>{const q=parseFloat(new URLSearchParams(location.search).get("bk"));return q>=1&&q<=3?q:1})();
+/* 석희 12/1 13시 25분: 부스는 브라운관 TV처럼 깊이 있는 칸이 아니라 평면 TV처럼 납작한 화면이면 됨. 온라인이라 안에 들어가지 않고 겉면만 봄. 깊이를 없애 생긴 공간만큼 화면을 가로 세로 약 2배로. 모니터가 쭉 늘어선 배치. ?flat=0 이면 옛 부스 */
+const FLAT=new URLSearchParams(location.search).get("flat")!=="0",FL=FLAT?2:1,SZ0=FLAT?.17:1.40;
 
 /* KAISAR 본체 3D. KAISAR 3D 신전(rkdtjrgml2/3d-kaisar-temple) 코드에서 모양만 옮겨 옴. 실제 제품 사진 기준 (석희 11/27), 석희 11/30 19시 56분: 이미지만 너무 단순, 3D 에셋처럼 멋있게 */
 const GLOWM=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");const g=x.createRadialGradient(64,40,0,64,64,64);g.addColorStop(0,"rgba(255,226,170,.35)");g.addColorStop(.6,"rgba(255,210,150,.1)");g.addColorStop(1,"rgba(255,200,140,0)");x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})})();
@@ -657,29 +661,34 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
  const toW=(lx,lz)=>[H.cx+lx*cs+lz*sn,H.cz-lx*sn+lz*cs],toL=(x,z)=>{const dx=x-H.cx,dz=z-H.cz;return[dx*cs-dz*sn,dx*sn+dz*cs]};
  /* 칸 만들기. 부스는 큰 길과 나란히 줄지어 서고 등을 맞댄 두 줄이 한 덩어리. 덩어리 사이 통로 G.aisle, run 칸마다 가로지르는 길 G.cross */
  const hw=H.W/2-G.side,zF=H.D/2-G.front,zB=-H.D/2+G.back,cols=[];
- for(const sg of[1,-1]){let x0=G.MA/2;while(x0+6*BK<=hw){cols.push([sg*(x0+1.5*BK),-sg]);cols.push([sg*(x0+4.5*BK),sg]);x0+=6*BK+G.aisle}if(x0+3*BK<=hw)cols.push([sg*(x0+1.5*BK),-sg])}
- const zs=[];{let z=zF,k=0;while(z-3*BK>=zB){zs.push(z-1.5*BK);z-=3*BK;k++;if(k%G.run===0)z-=G.cross}}
- const raw=[];for(const zz of zs)for(const[x,f]of cols){const[wx,wz]=toW(x,zz);if(Math.abs(wx-LG.x)<LG.hx&&Math.abs(wz-LG.z)<LG.hz)continue;raw.push({lx:x,lz:zz,f,adj:Math.abs(Math.abs(x)-1.5*BK-G.MA/2)<.01})}
+ const HXD=FLAT?.25:1.5*BK,PZ=FLAT?3.2*FL:3*BK,AIS=FLAT?12:G.aisle;/* 평면 부스: 화면 두 장이 등을 맞댄 얇은 벽, 벽 사이 통로 12 m (큰 화면을 떨어져 보기) */
+ for(const sg of[1,-1]){let x0=G.MA/2;while(x0+4*HXD<=hw){cols.push([sg*(x0+HXD),-sg]);cols.push([sg*(x0+3*HXD),sg]);x0+=4*HXD+AIS}if(x0+2*HXD<=hw)cols.push([sg*(x0+HXD),-sg])}
+ const zs=[];{let z=zF,k=0;while(z-PZ>=zB){zs.push(z-PZ/2);z-=PZ;k++;if(k%G.run===0)z-=G.cross}}
+ const raw=[];zs.forEach((zz,zi)=>{for(const[x,f]of cols){const[wx,wz]=toW(x,zz);if(Math.abs(wx-LG.x)<LG.hx&&Math.abs(wz-LG.z)<LG.hz)continue;raw.push({lx:x,lz:zz,f,zi,adj:Math.abs(Math.abs(x)-HXD-G.MA/2)<.01})}});
+ /* 석희 12/1 13시 27분: 영화관 좌석처럼 칸마다 위치 이름. 화면 벽 줄마다 글자(왼쪽부터 A, B, C, I와 O는 빼서 숫자와 헷갈리지 않게), 입구 쪽부터 번호. 예 C14 */
+ const XS=[...new Set(cols.map(c=>c[0]))].sort((a,b)=>a-b),LET="ABCDEFGHJKLMNPQRSTUVWXYZ";const seat=(x,zi)=>{const k=XS.indexOf(x);return(k<24?LET[k]:LET[Math.floor(k/24)-1]+LET[k%24])+(zi+1)};
  raw.length=Math.min(raw.length,G.max);
  const zmin=Math.min(...raw.map(s=>s.lz)),zmax=Math.max(...raw.map(s=>s.lz));
  for(const s of raw){const[x,z]=toW(s.lx,s.lz);const band=Math.min(4,Math.floor((zmax-s.lz)/(zmax-zmin+1e-6)*5));const zone=(s.lx<0?0:5)+band;
-  const ry=H.ry+(s.f>0?Math.PI/2:-Math.PI/2);SLOTS.push({i:SLOTS.length,code:"M-"+String(SLOTS.length+1).padStart(4,"0"),x,z,lx:s.lx,lz:s.lz,ry,fx:Math.sin(ry),fz:Math.cos(ry),zone,adj:s.adj,b:null})}
+  const ry=H.ry+(s.f>0?Math.PI/2:-Math.PI/2);SLOTS.push({i:SLOTS.length,code:seat(s.lx,s.zi),x,z,lx:s.lx,lz:s.lz,ry,fx:Math.sin(ry),fz:Math.cos(ry),zone,adj:s.adj,b:null})}
  /* 회사 넣기 */
  for(const b of BOOTHS){const zn=LAYOUT.assign[b.id];if(zn==null)continue;const c=SLOTS.filter(q=>q.zone===zn&&q.adj&&!q.b).sort((a,q)=>q.lz-a.lz)[0]||SLOTS.find(q=>!q.b);c.b=b;b.slot=c}
  /* 충돌. 1 m 칸 표 */
- const cell=new Set();for(const s of SLOTS)for(let a=Math.floor(s.lx-1.45*BK);a<=Math.floor(s.lx+1.45*BK);a++)for(let c=Math.floor(s.lz-1.45*BK);c<=Math.floor(s.lz+1.45*BK);c++)cell.add(a+","+c);
+ const cell=new Set();for(const s of SLOTS)for(let a=Math.floor(s.lx-(FLAT?.3:1.45*BK));a<=Math.floor(s.lx+(FLAT?.3:1.45*BK));a++)for(let c=Math.floor(s.lz-1.45*(FLAT?FL:BK));c<=Math.floor(s.lz+1.45*(FLAT?FL:BK));c++)cell.add(a+","+c);
  function solid(x,z){const[lx,lz]=toL(x,z);if(Math.abs(lx)>H.W/2||Math.abs(lz)>H.D/2)return false;return cell.has(Math.floor(lx)+","+Math.floor(lz))}
  /* 기본 부스 모양. 실제 박람회 조립 부스(셸 스킴): 카펫, 뒷벽, 옆벽, 위쪽 회사 이름판, 안내 카운터. 모두 인스턴스로 한 번에 그림 */
  const N=SLOTS.length,m4=new THREE.Matrix4(),off=new THREE.Matrix4(),col=new THREE.Color();
- /* 석희 11/30 19시 56분 흰 면 깜빡임: 이웃 부스의 벽기둥과 처마가 같은 면에 겹쳐 서로 깜빡였음. 홀수 칸을 1% 키우고 3 mm 올려 겹치는 면이 생기지 않게 */const base=s=>{const o=(s.i%2?1.01:1)*BK;return new THREE.Matrix4().compose(new THREE.Vector3(s.x,H.y+(s.i%2?.003:0),s.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.ry,0)),new THREE.Vector3(o,o,o))};
+ /* 석희 11/30 19시 56분 흰 면 깜빡임: 이웃 부스의 벽기둥과 처마가 같은 면에 겹쳐 서로 깜빡였음. 홀수 칸을 1% 키우고 3 mm 올려 겹치는 면이 생기지 않게 */const base=s=>{const o=(s.i%2?1.01:1)*(FLAT?FL:BK);return new THREE.Matrix4().compose(new THREE.Vector3(s.x,H.y+(s.i%2?.003:0),s.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.ry,0)),new THREE.Vector3(o,o,o))};
  function inst(geo,mat,parts,div,pick){const im=new THREE.InstancedMesh(geo,mat,N*parts.length);im.frustumCulled=false;im.receiveShadow=true;let k=0;
   for(const s of SLOTS){const b=base(s);for(const p of parts){off.makeTranslation(p[0],p[1],p[2]);m4.multiplyMatrices(b,off);if(p[3]&&p[3](s))m4.scale(new THREE.Vector3(0,0,0));im.setMatrixAt(k++,m4)}}
   im.instanceMatrix.needsUpdate=true;S.add(im);if(pick!==false){im.userData={type:"slot",div:parts.length};pickables.push(im)}return im}
+ const wallM=M.marble;
+ if(FLAT){/* 평면 부스 벽: 대리석 판, 위 금테, 아래 받침 */inst(new THREE.BoxGeometry(3.0,3.5,.24),M.marble,[[0,1.75,0]]);inst(new THREE.BoxGeometry(3.04,.06,.28),M.gold,[[0,3.52,0]],0,false);inst(new THREE.BoxGeometry(3.04,.14,.3),M.marble,[[0,.07,0]],0,false)}else{
  const carpet=inst(new THREE.BoxGeometry(2.96,.05,2.96),new THREE.MeshStandardMaterial({roughness:.95}),[[0,.025,0]]);
  SLOTS.forEach((s,k)=>{col.setHex(0x8f8170);if(s.b)col.setHex(0x5e1414);carpet.setColorAt(k,col)});carpet.instanceColor.needsUpdate=true;
  /* v0.4 석조 부스. 석희 11/30 18시 36분: 뚝딱뚝딱 짓는 가건물이 아니라 석조, 부조, 조각상으로 진짜 로마 시대처럼 멋있게.
     벽은 대리석, 모서리는 금빛 머리 장식을 얹은 대리석 벽기둥, 윗면은 돌 처마, 뒷벽 위에 부조 띠 */
- const wallM=M.marble;
+
  inst(new THREE.BoxGeometry(2.96,3.5,.06),wallM,[[0,1.75,-1.45]]);
  inst(new THREE.BoxGeometry(.06,3.5,2.96),wallM,[[-1.45,1.75,0],[1.45,1.75,0]]);
  /* 대리석 벽기둥과 금빛 머리, 아래 받침 */
@@ -696,11 +705,12 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
  const fasT=textTex(768,110,(x,w,h)=>{x.fillStyle="#fbf7ef";x.fillRect(0,0,w,h);x.fillStyle="#7a1c1c";x.fillRect(0,0,w,12);x.fillStyle="#c9a050";x.fillRect(0,h-6,w,6);x.textAlign="center";x.textBaseline="middle";x.direction=LANG==="ar"?"rtl":"ltr";
   /* 석희 11/30 19시 8분: 빈 부스는 모집 문구 없이 이름만 */x.fillStyle="#a8874a";x.font="600 40px Georgia,serif";x.fillText("MESSE  CAPITOLINO",w/2,60)});
  inst(new THREE.BoxGeometry(3,.42,.05),[wallM,wallM,wallM,wallM,new THREE.MeshStandardMaterial({map:fasT,emissive:0xffffff,emissiveMap:fasT,emissiveIntensity:.18,roughness:.6}),wallM],[[0,3.71,1.46,s=>!!s.b]]);
+ }
  /* 빈 부스도 같은 TV 화면 틀. 꺼진 화면에 은은한 로고 (석희 20시 31분 부스 자체가 TV 화면 한 대) */
  {const SW=MON_W,SH=MON_H,SY=MON_Y0+SH/2;const offT=textTex(1024,1046,(x,W,H)=>{const gr=x.createLinearGradient(0,0,W,H);gr.addColorStop(0,"#1c1915");gr.addColorStop(1,"#0b0a09");x.fillStyle=gr;x.fillRect(0,0,W,H);x.fillStyle="rgba(201,160,80,.55)";x.textAlign="center";x.font="600 64px Georgia,serif";x.fillText("MESSE  CAPITOLINO",W/2,H/2);x.fillRect(W/2-180,H/2+30,360,2)});
-  inst(new THREE.BoxGeometry(SW+.12,SH+.12,.1),new THREE.MeshStandardMaterial({color:0x0d0b0a,metalness:.5,roughness:.3}),[[0,SY,1.40,s=>!!s.b]],0,true);
-  inst(new THREE.PlaneGeometry(SW,SH),new THREE.MeshStandardMaterial({map:offT,roughness:.15,metalness:.3,emissive:0xffffff,emissiveMap:offT,emissiveIntensity:.25}),[[0,SY,1.452,s=>!!s.b]],0,true);
-  inst(new THREE.BoxGeometry(SW+.16,.03,.13),M.gold,[[0,MON_Y0-.06,1.40,s=>!!s.b],[0,SY+SH/2+.06,1.40,s=>!!s.b]],0,false)}
+  inst(new THREE.BoxGeometry(SW+.12,SH+.12,.1),new THREE.MeshStandardMaterial({color:0x0d0b0a,metalness:.5,roughness:.3}),[[0,SY,SZ0,s=>!!s.b]],0,true);
+  inst(new THREE.PlaneGeometry(SW,SH),new THREE.MeshStandardMaterial({map:offT,roughness:.15,metalness:.3,emissive:0xffffff,emissiveMap:offT,emissiveIntensity:.25}),[[0,SY,SZ0+.052,s=>!!s.b]],0,true);
+  inst(new THREE.BoxGeometry(SW+.16,.03,.13),M.gold,[[0,MON_Y0-.06,SZ0,s=>!!s.b],[0,SY+SH/2+.06,SZ0,s=>!!s.b]],0,false)}
  /* 부스 번호 바닥 표지는 많아서 생략. 번호는 누르면 보임 */
  /* 회사가 들어온 부스. 이름판, 뒷벽 그림, 제품 */
  /* 테두리 빛 도우미 (석희 20시 15분, 20시 29분) */
@@ -709,9 +719,9 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
    const rr=(w,h,r)=>{const sh=new THREE.Shape(),x=-w/2,y=-h/2;sh.moveTo(x+r,y);sh.lineTo(x+w-r,y);sh.quadraticCurveTo(x+w,y,x+w,y+r);sh.lineTo(x+w,y+h-r);sh.quadraticCurveTo(x+w,y+h,x+w-r,y+h);sh.lineTo(x+r,y+h);sh.quadraticCurveTo(x,y+h,x,y+h-r);sh.lineTo(x,y+r);sh.quadraticCurveTo(x,y,x+r,y);
      return new THREE.CatmullRomCurve3(sh.getSpacedPoints(160).map(p=>new THREE.Vector3(p.x,p.y,0)),true)};
    const neon=(w,h,col,rad)=>{const m=new THREE.MeshBasicMaterial({color:col,toneMapped:false});const n=new THREE.Mesh(new THREE.TubeGeometry(rr(w,h,.08),200,rad,8,true),m);anims.push({neon:m,base:new THREE.Color(col),ph:Math.random()*6});return n};
- for(const s of SLOTS){if(!s.b)continue;const b=s.b,g=new THREE.Group();g.position.set(s.x,H.y,s.z);g.rotation.y=s.ry;g.scale.setScalar(BK);S.add(g);
+ for(const s of SLOTS){if(!s.b)continue;const b=s.b,g=new THREE.Group();g.position.set(s.x,H.y,s.z);g.rotation.y=s.ry;g.scale.setScalar(FLAT?FL:BK);S.add(g);
   const nt=textTex(768,110,(x,w,h)=>{x.fillStyle="#"+b.color.toString(16).padStart(6,"0");x.fillRect(0,0,w,h);x.fillStyle="#c9a050";x.fillRect(0,0,w,8);x.fillRect(0,h-8,w,8);x.fillStyle="#fff0c0";x.textAlign="center";x.textBaseline="middle";fitText(x,b.name,720,60,"700 $px Georgia,serif");x.fillText(b.name,w/2,h/2)});
-  const nm=new THREE.Mesh(new THREE.BoxGeometry(3,.42,.06),[wallM,wallM,wallM,wallM,new THREE.MeshStandardMaterial({map:nt,emissive:0xffffff,emissiveMap:nt,emissiveIntensity:.3}),wallM]);nm.position.set(0,3.71,1.46);g.add(nm);
+  const nm=new THREE.Mesh(new THREE.BoxGeometry(3,.42,.06),[wallM,wallM,wallM,wallM,new THREE.MeshStandardMaterial({map:nt,emissive:0xffffff,emissiveMap:nt,emissiveIntensity:.3}),wallM]);nm.position.set(0,3.71,FLAT?.15:1.46);g.add(nm);
   let pt;if(b.img){pt=new THREE.TextureLoader().load(b.img,q=>{q.encoding=THREE.sRGBEncoding})}else pt=textTex(512,512,(x,w,h)=>{x.fillStyle="#"+b.color.toString(16).padStart(6,"0");x.fillRect(0,0,w,h);x.fillStyle="#fff0c0";x.textAlign="center";fitText(x,b.name,460,52,"700 $px Georgia,serif");x.fillText(b.name,w/2,240);x.font="500 28px system-ui";x.fillText(L(b.sector)+"  ·  SAMPLE",w/2,310)});
   /* 석희 11/30 20시 1분: 부스가 볼품없음. KAISAR 신전처럼 금테 액자에 쿠팡 대표 썸네일 같은 정사각형 그림을 안쪽 벽에 박고 회사 이름을 딱 */
   {const FW=1.8,ft=.12;const fg=new THREE.ExtrudeGeometry((()=>{const sh=new THREE.Shape();sh.moveTo(-FW/2,-FW/2);sh.lineTo(FW/2,-FW/2);sh.lineTo(FW/2,FW/2);sh.lineTo(-FW/2,FW/2);sh.lineTo(-FW/2,-FW/2);const ho=new THREE.Path();const q=FW/2-ft;ho.moveTo(-q,-q);ho.lineTo(-q,q);ho.lineTo(q,q);ho.lineTo(q,-q);ho.lineTo(-q,-q);sh.holes.push(ho);return sh})(),{depth:.03,bevelEnabled:true,bevelThickness:.02,bevelSize:.025,bevelSegments:3});
@@ -756,7 +766,7 @@ const FAIR=(function(){const H=LAYOUT.hall,G=LAYOUT.grid,LG=LAYOUT.lounge;
   }
 
   /* 석희 11/30 20시 56분: 2안처럼 부스 전체가 모니터 한 대. 화면 안을 여러 칸으로 나눠 정사각, 가로, 세로 이미지를 섞어 넣을 수 있게. 웹사이트 첫 화면처럼 가로로 긴 큰 배너가 옆으로 넘어가고, 아래에는 글도 쓸 수 있게. 템플릿 hero(기본, 큰 배너 슬라이드 + 흐르는 띠 + 글), grid(비율 섞인 이미지 바둑판 + 글), mix(큰 배너 슬라이드 + 이미지 한 줄 + 글). 주소 뒤 mon=hero|grid|mix 로 모든 부스를 바꿔 볼 수 있음 */
-  {const sg=new THREE.Group();sg.position.set(0,0,1.40);g.add(sg);
+  {const sg=new THREE.Group();sg.position.set(0,0,SZ0);g.add(sg);
    const MW=MON_W,MH=MON_H,Y0=MON_Y0,TOP=Y0+MH,TXH=.66,GAP=.035;
    const hexb="#"+b.color.toString(16).padStart(6,"0");
    const MON=new URLSearchParams(location.search).get("mon")||b.mon||"hero";
@@ -991,7 +1001,7 @@ function colorsFor(look){const c={Skin:lin(pick(SKIN)),Hair:lin(pick(HAIR)),Hair
   else if(zf>zt){if(zf===2)r.push({x:jx*.5,z:IZF-3},{x:jx*.5,z:IZF+1.6});if(zt===0)r.push({x:jx,z:SL+1.5},{x:jx,z:SL+17})}
   r.push(to);a.path=r}
  /* 부스 앞에 멈춰서 구경하는 자리 */
- const ADJ=SLOTS.filter(s=>s.adj);function boothPt(){const p=ADJ[Math.floor(Math.random()*ADJ.length)];const d=2.2+Math.random()*1.2;return{x:p.x+p.fx*d,z:p.z+p.fz*d+(Math.random()-.5)*1.5,face:p}}
+ const ADJ=SLOTS.filter(s=>s.adj);function boothPt(){const p=ADJ[Math.floor(Math.random()*ADJ.length)];const d=FLAT?3.5+Math.random()*3:2.2+Math.random()*1.2;return{x:p.x+p.fx*d,z:p.z+p.fz*d+(Math.random()-.5)*(FLAT?4:1.5),face:p}}
  function stepTo(a,tx,tz,sp,dt){const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);if(d<.05)return d;const st=Math.min(d,sp*dt),nx=a.x+dx/d*st,nz=a.z+dz/d*st;
   let ok=false;if(canMove(a.x,a.z,nx,nz)){a.x=nx;a.z=nz;ok=true}else if(canMove(a.x,a.z,nx,a.z)){a.x=nx;ok=true}else if(canMove(a.x,a.z,a.x,nz)){a.z=nz;ok=true}
   if(!ok){a.path=[];a.wait=.6+Math.random();return 99}
@@ -1035,7 +1045,7 @@ function colorsFor(look){const c={Skin:lin(pick(SKIN)),Hair:lin(pick(HAIR)),Hair
   const q=i%3===0?plazaPt():hallPt();const a={g,I,prof:p,x:q.x,z:q.z,yaw:Math.random()*6.28,path:[],wait:Math.random()*4,look:null};g.position.set(a.x,heightAt(a.x,a.z),a.z);people.push(a)}
  function next(a){const r=Math.random();a.look=null;if(r<.45){const b=boothPt();route(a,b);a.look=b.face}else if(r<.75)route(a,hallPt());else route(a,plazaPt())}
  /* 부스를 지키는 참가기업 담당자. 카운터 뒤에 서서 앞을 봄 */
- function staff(i,p){spawn(i+40,p);const a=people[people.length-1],s=BOOTHS[p.booth].slot,c=Math.cos(s.ry),n=Math.sin(s.ry),lx=.9*BK,lz=.15*BK;a.x=s.x+lx*c+lz*n;a.z=s.z-lx*n+lz*c;a.yaw=s.ry;a.homeYaw=s.ry;a.stay=true}
+ function staff(i,p){spawn(i+40,p);const a=people[people.length-1],s=BOOTHS[p.booth].slot,c=Math.cos(s.ry),n=Math.sin(s.ry),lx=FLAT?3.6:.9*BK,lz=FLAT?1.2:.15*BK;a.x=s.x+lx*c+lz*n;a.z=s.z-lx*n+lz*c;a.yaw=s.ry;a.homeYaw=s.ry;a.stay=true}
  function tickOne(a,dt){let sp=0;if(a.stay){a.g.position.set(a.x,heightAt(a.x,a.z),a.z);if(a.wait>0){a.wait-=dt;if(a.look){let dy=Math.atan2(a.look.x-a.x,a.look.z-a.z)-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*4)}}else{a.look=null;let dy=a.homeYaw-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*2)}a.g.rotation.y=a.yaw;play(a.I,"Idle",.35,1);const dc=cam.position.distanceTo(a.g.position);if(dc<70)a.I.mixer.update(dt);return}
   if(a.wait>0){a.wait-=dt;if(a.look&&!a.path.length){let dy=Math.atan2(a.look.x-a.x,a.look.z-a.z)-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw+=dy*Math.min(1,dt*4)}}
   else{if(!a.path.length)next(a);const w=a.path[0];const d=stepTo(a,w.x,w.z,1.9*SF,dt);sp=1;if(d<.5){a.lastD=null;a.path.shift();if(!a.path.length)a.wait=a.look?5+Math.random()*8:2+Math.random()*6}}
@@ -1202,7 +1212,7 @@ function boothPage(b,sl,tpl){const zn=L(SECTORS[sl.zone]);tpl=tpl||b.tpl||"galle
  const tabs=el("div","tpltabs");tabs.append(el("span","small",L(TPLX.pick)));for(const k of Object.keys(TPL)){const t2=el("button",k===tpl?"on":"",L(TPL[k]));t2.onclick=()=>boothPage(b,sl,k);tabs.append(t2)}bd.append(tabs);
  const head=el("div","bhead");head.append(el("div","bco","<b>"+b.co+"</b>"+(b.verified?' <span class="vbadge">✓ '+ML(TXV.ok)+'</span>':"")+" · "+L(b.country)+" · "+L(b.sector)),el("p","bline",L(b.line)));bd.append(head);
  if(tpl==="media"){const v=el("div","vslot",'<div class="play">▶</div><div>'+L(TPLX.vid)+'</div>');bd.append(v);if(b.gallery){const gw=el("div","row");for(const s2 of b.gallery.slice(0,3)){const im=el("img");im.src=s2;im.style.cssText="width:31%;border-radius:6px;border:1px solid #d8c9a6";gw.append(im)}bd.append(gw)}}
- if(tpl==="demo"){const v=el("div","vslot demo",'<div class="play">⟳</div><div>'+L(TPLX.demo)+'</div>');bd.append(v);const go=el("button","btn",L(TPLX.demoB));go.onclick=()=>{closeCard();P.x=sl.x+sl.fx*4.2;P.z=sl.z+sl.fz*4.2;P.yaw=Math.atan2(sl.fx,sl.fz);P.pitch=-.25};bd.append(go)}
+ if(tpl==="demo"){const v=el("div","vslot demo",'<div class="play">⟳</div><div>'+L(TPLX.demo)+'</div>');bd.append(v);const go=el("button","btn",L(TPLX.demoB));go.onclick=()=>{closeCard();P.x=sl.x+sl.fx*(FLAT?9:4.2);P.z=sl.z+sl.fz*(FLAT?9:4.2);P.yaw=Math.atan2(sl.fx,sl.fz);P.pitch=-.25};bd.append(go)}
  if(tpl==="numbers"){bd.append(el("h3",null,L(TPLX.figs)));const g=el("div","figs");for(const [v,lab] of (FIGS[b.id]||[["MOQ 100",{ko:"최소 주문",en:"Minimum order",fr:"Commande minimale",de:"Mindestbestellung",it:"Ordine minimo",tr:"Minimum sipariş",ja:"最小注文",zh:"最小订购量",es:"Pedido mínimo",ar:"الحد الأدنى للطلب"}],["30 일",{ko:"납기",en:"Lead time",fr:"Délai de livraison",de:"Lieferzeit",it:"Tempi di consegna",tr:"Teslim süresi",ja:"納期",zh:"交货期",es:"Plazo de entrega",ar:"مدة التسليم"}],["CE · FCC",{ko:"인증",en:"Certifications",fr:"Certifications",de:"Zertifizierungen",it:"Certificazioni",tr:"Sertifikalar",ja:"認証",zh:"认证",es:"Certificaciones",ar:"الشهادات"}],["12",{ko:"수출국",en:"Export countries",fr:"Pays d'exportation",de:"Exportländer",it:"Paesi di esportazione",tr:"İhracat ülkeleri",ja:"輸出国",zh:"出口国家",es:"Países de exportación",ar:"دول التصدير"}]]))g.append(el("div",null,"<b>"+v+"</b><span>"+L(lab)+"</span>"));bd.append(g);
   bd.append(el("h3",null,L(TPLX.spec)));const tb=el("table","spec");tb.innerHTML=[[{ko:"분야",en:"Sector",fr:"Secteur",de:"Branche",it:"Settore",tr:"Sektör",ja:"分野",zh:"领域",es:"Sector",ar:"القطاع"},L(b.sector)],[{ko:"나라",en:"Country",fr:"Pays",de:"Land",it:"Paese",tr:"Ülke",ja:"国",zh:"国家",es:"País",ar:"الدولة"},L(b.country)],[{ko:"회사",en:"Company",fr:"Entreprise",de:"Unternehmen",it:"Azienda",tr:"Şirket",ja:"会社",zh:"公司",es:"Empresa",ar:"الشركة"},b.co],[{ko:"상담",en:"Talks",fr:"Échanges",de:"Gespräche",it:"Incontri",tr:"Görüşmeler",ja:"商談",zh:"洽谈",es:"Reuniones",ar:"المحادثات"},t("수출 상담 가능")]].map(r=>"<tr><th>"+L(r[0])+"</th><td>"+r[1]+"</td></tr>").join("");bd.append(tb)}
  if(tpl==="gallery"){if(b.img){const im=el("img","hero");im.src=b.img;bd.append(im)}for(const s2 of b.gallery||[]){const im=el("img","long");im.src=s2;bd.append(im)}if(!b.img&&!b.gallery)bd.append(el("div","vslot",'<div class="play">▣</div><div>'+L({ko:"사진 자료 자리. 상세 페이지처럼 길게 이어 붙입니다.",en:"Photo slot. Images stack like a product detail page.",fr:"Emplacement photos. Les images s'enchaînent comme une page produit.",de:"Fotoplatz. Bilder werden wie auf einer Produktseite gestapelt.",it:"Spazio foto. Le immagini si susseguono come in una pagina prodotto.",tr:"Fotoğraf alanı. Görseller ürün sayfası gibi alt alta dizilir.",ja:"写真の枠です。商品詳細ページのように縦に並びます。",zh:"图片位置。像商品详情页一样纵向排列。",es:"Espacio de fotos. Las imágenes se apilan como una página de producto.",ar:"مساحة صور. تتراص الصور مثل صفحة تفاصيل المنتج."})+'</div>'))}
@@ -1436,12 +1446,15 @@ function pickCard(sel,wn){const mb=myBook();let W=wn||(mb?mb.week:1);const bd=op
  bd.append(el("p","small",ML(TXW.pickW)));
  if(!weekOpen(WEEKS[W-1]))W=1;const tabs=el("div","wtabs");for(const w of WEEKS){const op=weekOpen(w);const b=el("button","wtab"+(w.n===W?" on":"")+(op?"":" lock"),`<b>${ML(w.label)}</b><span>${op?ML(w.range):(LANG==="ko"?w.openKo:w.openEn)}</span>`);if(op)b.onclick=()=>pickCard(null,w.n);else b.disabled=true;tabs.append(b)}bd.append(tabs);
  const mine=mb&&mb.week<=W?mb.code:null;
- const W2=2*IX,D=IZF-IZB,sc=330/W2,sx=x=>(x+IX)*sc+6,sz=z=>(IZF-z)*sc+6;let svg=`<svg viewBox="0 0 ${W2*sc+12} ${D*sc+22}" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="6" width="${W2*sc}" height="${D*sc}" fill="#f6efe2" stroke="#7a1c1c" stroke-width="1.5"/>`;
+ /* 석희 12/1 13시 27분: 좌석 배치도가 작아 손가락으로 누르기 어려움. 박람회 지도처럼 크게, 칸마다 위치 이름(C14 등)과 회사 이름. 넓게 그려 밀어서 보고, 손가락 두 개로 확대 */
+ const W2=2*IX,D=IZF-IZB,sc=FLAT?5.4:330/W2,sx=x=>(x+IX)*sc+6,sz=z=>(IZF-z)*sc+6;let svg=`<svg viewBox="0 0 ${W2*sc+12} ${D*sc+22}" ${FLAT?`width="${Math.round(W2*sc+12)}" height="${Math.round(D*sc+22)}"`:""} xmlns="http://www.w3.org/2000/svg"><rect x="6" y="6" width="${W2*sc}" height="${D*sc}" fill="#f6efe2" stroke="#7a1c1c" stroke-width="1.5"/>`;
  const lg=LAYOUT.lounge;svg+=`<rect x="${sx(lg.x-lg.hx+6)}" y="${sz(lg.z+lg.hz-4)}" width="${(2*lg.hx-12)*sc}" height="${(2*lg.hz-8)*sc}" fill="#e3d6bd" rx="2"/>`;
- const bw=Math.max(2.2,2.6*sc);for(const s of SLOTS){const c=s.code===mine?"#1f6fd0":(s.b||s.tk)?"#5e1414":s.adj?"#c9a050":"#ddcfae";svg+=`<rect data-i="${s.i}" x="${(sx(s.x)-bw/2).toFixed(1)}" y="${(sz(s.z)-bw/2).toFixed(1)}" width="${bw.toFixed(1)}" height="${bw.toFixed(1)}" fill="${c}" rx=".4" class="${s.b||s.tk?"tk":"fr"}"/>`}
+ if(FLAT){const sw=30,sh=3.0*FL*sc;for(const s of SLOTS){const c=s.code===mine?"#1f6fd0":(s.b||s.tk)?"#5e1414":s.adj?"#c9a050":"#ddcfae",tc=(s.b||s.tk||s.code===mine)?"#fff4dc":"#3a2a1a";const X=s.fx>0?sx(s.x)+.5:sx(s.x)-sw-.5,Y=sz(s.z)-sh/2;
+   svg+=`<g data-i="${s.i}" class="${s.b||s.tk?"tk":"fr"}"><rect data-i="${s.i}" x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${sw}" height="${sh.toFixed(1)}" fill="${c}" rx="2.5" stroke="#8a6a3a" stroke-width=".6"/><text data-i="${s.i}" x="${(X+sw/2).toFixed(1)}" y="${(Y+sh/2-(s.b?2:-3)).toFixed(1)}" font-size="8.5" font-weight="700" text-anchor="middle" fill="${tc}">${s.code}</text>${s.b?`<text data-i="${s.i}" x="${(X+sw/2).toFixed(1)}" y="${(Y+sh/2+8).toFixed(1)}" font-size="5.2" text-anchor="middle" fill="${tc}">${String(s.b.name).slice(0,9).replace(/[<&]/g,"")}</text>`:""}</g>`}}
+ else{const bw=Math.max(2.2,2.6*sc);for(const s of SLOTS){const c=s.code===mine?"#1f6fd0":(s.b||s.tk)?"#5e1414":s.adj?"#c9a050":"#ddcfae";svg+=`<rect data-i="${s.i}" x="${(sx(s.x)-bw/2).toFixed(1)}" y="${(sz(s.z)-bw/2).toFixed(1)}" width="${bw.toFixed(1)}" height="${bw.toFixed(1)}" fill="${c}" rx=".4" class="${s.b||s.tk?"tk":"fr"}"/>`}}
  svg+=`<rect x="${sx(-DOORW/2)}" y="${sz(IZF)-1.5}" width="${DOORW*sc}" height="3" fill="#7a1c1c"/><text x="${sx(0)}" y="${D*sc+19}" font-size="7" text-anchor="middle" fill="#3a2a1a">▼ ${ML(TXU.plaza)}</text></svg>`;
  const lgd=el("div","pklg",`<span><i style="background:#c9a050"></i>${ML(TXW.grade)} A ${ML(TXW.gA)}</span><span><i style="background:#ddcfae"></i>${ML(TXW.grade)} B</span><span><i style="background:#5e1414"></i>${ML(TXP.taken)}</span><span><i style="background:#1f6fd0"></i>${ML(TXW.mineW)}</span>`);
- const w=el("div","pkw",svg);const info=el("div","pkinfo");bd.append(lgd,w,info);
+ const w=el("div","pkw"+(FLAT?" big":""),svg);const info=el("div","pkinfo");bd.append(lgd,info,w);
  const wk=WEEKS[W-1];
  const show=i=>{cur=i;const s=SLOTS[i];w.querySelectorAll(".on").forEach(r=>r.classList.remove("on"));const r=w.querySelector(`[data-i="${i}"]`);if(r)r.classList.add("on");info.innerHTML="";
   info.append(el("p",null,`<b>${s.code}</b> · ${ML(TXW.grade)} ${grade(s)} ${s.adj?ML(TXW.gA):ML(TXW.gB)}<br><span class="small">${ML(wk.label)} (${ML(wk.range)}) ${ML(TXW.from)}</span>`));
@@ -1451,10 +1464,11 @@ function pickCard(sel,wn){const mb=myBook();let W=wn||(mb?mb.week:1);const bd=op
     const d=await SPOT.hold(s.code,W);if(!d.ok){a.disabled=false;info.prepend(el("div","note",d.reason==="taken"?ML(TXS.taken):U("fail")));return}
     store.set("pick",s.code);window.__pkRe=null;SPOT.watch(false);regForm(s.code);const b2=card.querySelector(".bd")||card;b2.prepend(el("div","note",ML(TXS.hold)));return}
    store.set("book",{week:W,code:s.code});store.set("pick",s.code);regForm(s.code);const b2=card.querySelector(".bd")||card;b2.prepend(el("div","note",ML(TXW.booked)))};row.append(a)}
-  const g=el("button","btn alt",ML(TXP.go));g.onclick=()=>teleport(s.x+s.fx*3.2,s.z+s.fz*3.2,Math.atan2(-s.fx,-s.fz));row.append(g);info.append(row)};
+  const g=el("button","btn alt",ML(TXP.go));g.onclick=()=>{const d=FLAT?9:3.2;teleport(s.x+s.fx*d,s.z+s.fz*d,Math.atan2(-s.fx,-s.fz))};row.append(g);info.append(row)};
  w.querySelector("svg").addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)show(+i)});
  const g=el("button","btn alt",ML(TXP.guide));g.onclick=guideCard;bd.append(g);
- const s0=sel!=null?sel:mine?SLOTS.findIndex(s=>s.code===mine):-1;if(s0>=0)show(s0)}
+ const s0=sel!=null?sel:mine?SLOTS.findIndex(s=>s.code===mine):-1;if(s0>=0)show(s0);
+ if(FLAT)requestAnimationFrame(()=>{const t=s0>=0?SLOTS[s0]:null,vw=w.clientWidth,vh=w.clientHeight;w.scrollLeft=(t?sx(t.x):sx(0))-vw/2;w.scrollTop=t?sz(t.z)-vh/2:0})}
 window.__t={teleport:(...a)=>teleport(...a),pickCard:(...a)=>pickCard(...a),guideCard:()=>guideCard()};
 document.getElementById("bPick").textContent=ML(TXP.pick);document.getElementById("bPick").onclick=()=>pickCard();
 
@@ -1516,7 +1530,7 @@ function findCard(q0,f0){/* 석희 11/30 19시 56분: 회사명 검색, 바이�
   const q=inp.value.trim().toLowerCase(),hit=s=>!q||s.toLowerCase().includes(q);ls.innerHTML="";let n=0;
   if(f==="all"||f==="ex")for(const b of BOOTHS){const s=b.slot;if(!s)continue;const txt=[b.name,b.co,L(b.country),L(b.sector),s.code].join(" ");if(!hit(txt))continue;n++;
    const r=el("div");let im;if(b.thumb||b.img){im=document.createElement("img");im.src=b.thumb||b.img;im.alt=""}else{im=el("div","fav",(b.name||"?").slice(0,1));im.style.background="#"+b.color.toString(16).padStart(6,"0")}const fi=el("div","fi");fi.append(el("b",null,b.name),el("div","small",b.co+" · "+L(b.country)+" · "+L(b.sector)),el("div","small",s.code));
-   const g=el("button","btn",ML(TXT2.go));g.onclick=()=>teleport(s.x+s.fx*4.5,s.z+s.fz*4.5,Math.atan2(s.fx,s.fz));const o=el("button","btn alt",ML(TXT2.open));o.onclick=()=>showBooth(s.i);r.append(im,fi,g,o);ls.append(r)}
+   const g=el("button","btn",ML(TXT2.go));g.onclick=()=>teleport(s.x+s.fx*(FLAT?9:4.5),s.z+s.fz*(FLAT?9:4.5),Math.atan2(s.fx,s.fz));const o=el("button","btn alt",ML(TXT2.open));o.onclick=()=>showBooth(s.i);r.append(im,fi,g,o);ls.append(r)}
   if(f!=="ex")for(const a of VIS.people){const p=a.prof;if(!p||p.role==="ex"||p.role==="staff")continue;const role=p.role==="investor"?"investor":"buyer";if(f!=="all"&&f!==role)continue;const txt=[p.name,p.co,p.title||"",p.cc||""].join(" ");if(!hit(txt))continue;n++;
    const r=el("div");const av=el("div","fav",(p.name||"?").slice(0,1));const fi=el("div","fi");fi.append(el("b",null,p.name),el("div","small",(p.title?p.title+" · ":"")+p.co+(p.cc?" · "+p.cc:"")),el("div","small",ML(role==="investor"?FT[3][1]:FT[2][1])));
    const g=el("button","btn",ML({ko:"만나러 가기",en:"Go meet",ja:"会いに行く",zh:"前往见面",es:"Ir a ver",hi:"मिलने जाएँ",ar:"اذهب للقاء",fr:"Aller à la rencontre",de:"Hingehen",it:"Vai a incontrarlo",tr:"Gidip tanış"}));g.onclick=()=>{const yw=Math.atan2(P.x-a.x,P.z-a.z);teleport(a.x+Math.sin(yw)*2.6,a.z+Math.cos(yw)*2.6,yw)};const o=el("button","btn alt",ML({ko:"명찰 보기",en:"View badge",ja:"名札を見る",zh:"查看胸牌",es:"Ver credencial",hi:"बैज देखें",ar:"عرض الشارة",fr:"Voir le badge",de:"Badge ansehen",it:"Vedi badge",tr:"Kartı gör"}));o.onclick=()=>showPerson(a);r.append(av,fi,g,o);ls.append(r)}
