@@ -20,7 +20,7 @@ const ED_COLS = "id,code,slug,title,title_en,kind,status,starts_at,ends_at,serie
 const INSTRUCTIONS = `Messe Capitolino (${SITE}) is an online 3D B2B exhibition and convention center operated by DARAM Inc. (Korea). It is open all year, and named trade fairs run inside it for set periods.
 Use these tools to find exhibiting companies, their products and booths, and the fairs held at the venue. Results contain public profile data only. Personal contact details of people are never returned; contact goes through the venue (booth inquiry or meeting request on the site), and an exhibitor receives a visitor's details only when that visitor agreed.
 Always give the user the company or booth link from the result so they can visit the booth.
-The user is signed in to their own Messe Capitolino account. With the write tools you can act for them: register their company, products, buyer or investor profile, book a free booth, post what they are looking for, find buyer requests, and send or answer contact requests, so buyers and exhibitors can deal through their AI without opening the site. Every field is optional. Call write tools first without confirm to get a preview, show it, and only after the user agrees call again with confirm true. Never invent facts about the user's company; ask or use their website.`;
+The user is signed in to their own Messe Capitolino account. With the write tools you can act for them: register their company, products, buyer or investor profile, book a free booth, so buyers and exhibitors can deal through their AI without opening the site. Every field is optional. Call write tools first without confirm to get a preview, show it, and only after the user agrees call again with confirm true. Never invent facts about the user's company; ask or use their website.`;
 
 function env(k: string): string | undefined {
   try {
@@ -448,6 +448,9 @@ const WRITE_TOOLS: Tool[] = [
   },
 ];
 
+// 바이어와 참가기업 교류 도구. 교류 표가 운영 DB에 적용되기 전에는 숨긴다 (석희 12/3). 켤 때 MCP_EXCHANGE=on
+const EXCHANGE = new Set(["post_sourcing_request", "search_sourcing_requests", "send_contact_request", "my_inbox", "answer_contact_request"]);
+const liveTools = () => env("MCP_EXCHANGE") === "on" ? tools : tools.filter((t) => !EXCHANGE.has(t.name));
 const tools: Tool[] = [
   {
     name: "search_companies",
@@ -645,10 +648,10 @@ async function rpc(msg: any, ctx: Ctx): Promise<any | null> {
       case "ping": return ok({});
       case "tools/list":
         return ok({
-          tools: tools.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema, annotations: { title: t.title, ...(t.ann ?? RO) } })),
+          tools: liveTools().map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema, annotations: { title: t.title, ...(t.ann ?? RO) } })),
         });
       case "tools/call": {
-        const t = tools.find((x) => x.name === params?.name);
+        const t = liveTools().find((x) => x.name === params?.name);
         if (!t) return err(-32602, `Unknown tool: ${params?.name}`);
         try {
           const out = await t.run(params?.arguments ?? {}, ctx);
