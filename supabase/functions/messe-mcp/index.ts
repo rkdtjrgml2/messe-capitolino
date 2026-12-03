@@ -286,6 +286,14 @@ async function sha(x: string): Promise<string> {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x));
   return Array.from(new Uint8Array(b)).slice(0, 12).map((v) => v.toString(16).padStart(2, "0")).join("");
 }
+function aiName(ua: string): string {
+  if (/claude|anthropic/i.test(ua)) return "Claude";
+  if (/openai|chatgpt/i.test(ua)) return "ChatGPT";
+  if (/grok|xai/i.test(ua)) return "Grok";
+  if (/gemini|google/i.test(ua)) return "Gemini";
+  if (/cursor/i.test(ua)) return "Cursor";
+  return "other";
+}
 function logUsage(req: Request, msgs: any[], server: string, userId: string | null) {
   if (!SERVICE_KEY) return;
   const work = (async () => {
@@ -298,7 +306,8 @@ function logUsage(req: Request, msgs: any[], server: string, userId: string | nu
       tool: m.method === "tools/call" ? String(m.params?.name ?? "").slice(0, 60) : null,
       client: m.method === "initialize" ? String(m.params?.clientInfo?.name ?? "").slice(0, 80) || null : null,
       client_version: m.method === "initialize" ? String(m.params?.clientInfo?.version ?? "").slice(0, 40) || null : null,
-      user_agent: ua || null, ip_hash: ipHash, user_id: userId, test,
+      // 계정과 연결된 행에는 브라우저 정보 대신 AI 이름만 남긴다 (사이트 원칙)
+      user_agent: userId ? aiName(ua) : ua || null, ip_hash: ipHash, user_id: userId, test,
     }));
     if (!rows.length) return;
     await fetch(`${SUPABASE_URL}/rest/v1/messe_mcp_usage`, {
