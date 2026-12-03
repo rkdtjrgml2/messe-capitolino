@@ -1,0 +1,611 @@
+// Messe Capitolino MCP server v2 (2단계: 로그인 쓰기 도구, 시험용. 공식 주소는 messe-mcp 그대로)
+// Supabase Edge Function. 원격 MCP Streamable HTTP, 상태 없음, JSON 응답.
+// Claude, ChatGPT, Gemini 등 MCP 클라이언트가 https://<project>.supabase.co/functions/v1/messe-mcp 로 연결.
+// 1단계는 로그인 없이 공개된 회사, 제품, 부스, 행사만 읽는다. 공개 열만 고른다 (사업자번호, 만든 사람 등 제외).
+
+const SUPABASE_URL = env("SUPABASE_URL") ?? "https://cjlzuojkuzsqgvvymxaq.supabase.co";
+// 사이트(messe.capitolino.org)에 이미 공개된 공개 키. RLS가 권한을 지킴
+const ANON_KEY = env("MESSE_PUBLIC_KEY") ?? "sb_publishable_ZRpU6JpWT93AfNG_L9aqZA_wsnY1Wph";
+const SITE = "https://messe.capitolino.org";
+const SERVER = { name: "messe-capitolino", version: "0.2.0" };
+const AUTH_ISSUER = `${SUPABASE_URL}/auth/v1`;
+const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+
+const CO_COLS = "id,slug,name,name_en,primary_kind,kinds,country,sector,categories,line,about,logo_url,website,verified";
+const PROD_COLS = "id,company_id,name,name_en,category,subcategory,summary,body,price_text,moq,lead_time,certifications,hs_code,origin_country,url";
+const ED_COLS = "id,code,slug,title,title_en,kind,status,starts_at,ends_at,series,sectors,halls,about,host_type,organizer_name";
+
+const INSTRUCTIONS = `Messe Capitolino (${SITE}) is an online 3D B2B exhibition and convention center operated by DARAM Inc. (Korea). It is open all year, and named trade fairs run inside it for set periods.
+Use these tools to find exhibiting companies, their products and booths, and the fairs held at the venue. Results contain public profile data only. Personal contact details of people are never returned; contact goes through the venue (booth inquiry or meeting request on the site), and an exhibitor receives a visitor's details only when that visitor agreed.
+Always give the user the company or booth link from the result so they can visit the booth.
+The user is signed in to their own Messe Capitolino account. With whoami, upsert_my_company, upsert_my_product, register_as, booth_status, reserve_booth, save_card and my_stats you can act for them: register their company, products, buyer or investor profile, and book a free booth. Every field is optional. Call write tools first without confirm to get a preview, show it, and only after the user agrees call again with confirm true. Never invent facts about the user's company; ask or use their website.`;
+
+function env(k: string): string | undefined {
+  try {
+    // deno-lint-ignore no-explicit-any
+    const g = globalThis as any;
+    if (g.Deno?.env) return g.Deno.env.get(k) ?? undefined;
+    return g.process?.env?.[k];
+  } catch { return undefined; }
+}
+
+// ---------- DB (PostgREST, 공개 키, RLS 적용) ----------
+async function db(path: string): Promise<any[]> {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, Accept: "application/json" },
+  });
+  if (!r.ok) throw new Error(`database error ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return await r.json();
+}
+// PostgREST or 필터용 안전한 검색어 (쉼표, 괄호, 별표 등 제거)
+function term(q: unknown): string {
+  return String(q ?? "").replace(/[,()*%\\:"'.]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+}
+const enc = encodeURIComponent;
+function clampLimit(n: unknown, d = 10, max = 25) {
+  const v = Math.floor(Number(n));
+  return Number.isFinite(v) && v > 0 ? Math.min(v, max) : d;
+}
+const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+function companyUrl(c: any) { return `${SITE}/?company=${enc(c.slug || c.id)}`; }
+function shapeCompany(c: any) {
+  return {
+    id: c.id, slug: c.slug, name: c.name, name_en: c.name_en, roles: c.kinds?.length ? c.kinds : [c.primary_kind],
+    country: c.country, sector: c.sector, categories: c.categories, tagline: c.line, about: c.about,
+    website: c.website, logo_url: c.logo_url, verified_by_venue: !!c.verified, booth_url: companyUrl(c),
+  };
+}
+
+// ---------- 도구 ----------
+type Ctx = { token: string | null; user: any | null; base: string };
+type Tool = { name: string; title: string; description: string; inputSchema: any; ann?: any; run: (a: any, ctx: Ctx) => Promise<any> };
+
+const SECTORS = ["Wellness & Beauty", "Health & Bio", "Robotics", "Mobility & Energy", "Startups", "Home Appliances", "Mobile & Connectivity", "AI & Software", "Smart Home & IoT", "Gaming & XR", "Other"];
+const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+
+// ---------- 2단계: 로그인한 사용자 본인 권한으로 쓰기 (RLS 그대로, 서비스 키 쓰지 않음) ----------
+// 원칙: 모든 쓰기 도구는 confirm 이 true 가 아니면 저장하지 않고 미리보기만 돌려준다. 필수 항목 없음(석희 12/3 규칙).
+async function udb(ctx: Ctx, path: string, init: RequestInit = {}): Promise<any> {
+  if (!ctx.token || !ctx.user) throw new Error("Sign in required. Reconnect Messe Capitolino in your AI app and sign in with Google.");
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    ...init,
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${ctx.token}`, Accept: "application/json", "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers ?? {}) },
+  });
+  const t = await r.text();
+  if (!r.ok) {
+    if (t.includes("23505")) throw new Error("Already exists. Use the update option or check My page.");
+    throw new Error(`database error ${r.status}: ${t.slice(0, 200)}`);
+  }
+  return t ? JSON.parse(t) : null;
+}
+const urpc = (ctx: Ctx, fn: string, args: any) => udb(ctx, `rpc/${fn}`, { method: "POST", body: JSON.stringify(args) });
+const s = (v: unknown, n = 400) => { const x = String(v ?? "").trim(); return x ? x.slice(0, n) : null; };
+const iso2 = (v: unknown) => { const x = String(v ?? "").trim().toUpperCase(); return /^[A-Z]{2}$/.test(x) ? x : null; };
+function domainOf(u: unknown): string | null {
+  const x = String(u ?? "").trim(); if (!x) return null;
+  try { return new URL(/^https?:\/\//i.test(x) ? x : `https://${x}`).hostname.replace(/^www\./, "").toLowerCase(); } catch { return null; }
+}
+function preview(action: string, data: any, note?: string) {
+  return { saved: false, preview: true, action, data, next: "Show this to the user. If they agree, call the same tool again with the same fields and confirm: true.", ...(note ? { note } : {}) };
+}
+async function venueEdition(ctx: Ctx): Promise<string> {
+  const r = await udb(ctx, "messe_editions?select=id&slug=eq.venue&limit=1");
+  if (!r?.[0]?.id) throw new Error("venue edition not found");
+  return r[0].id;
+}
+async function myCompanies(ctx: Ctx) {
+  return await udb(ctx, `messe_company_members?select=company_id,role,status,messe_companies(id,slug,name,country,website,verified)&person_id=eq.${ctx.user.id}`) ?? [];
+}
+async function myAdminCompany(ctx: Ctx, companyId?: string) {
+  const ms = (await myCompanies(ctx)).filter((m: any) => m.status === "active" && (!companyId || m.company_id === companyId));
+  const m = ms.find((x: any) => x.role === "admin") ?? ms[0];
+  if (!m) throw new Error("You have no company yet. Use upsert_my_company first.");
+  return m;
+}
+// 부스 주: 월요일 시작, 지금부터 6주, 앞 3주만 예약 가능 (사이트와 같은 규칙, 한국 시간 기준)
+function bookingWeeks() {
+  const now = new Date(Date.now() + 9 * 3600e3); // KST
+  const d0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  d0.setUTCDate(d0.getUTCDate() - ((d0.getUTCDay() + 6) % 7));
+  return Array.from({ length: 6 }, (_, i) => { const d = new Date(d0); d.setUTCDate(d0.getUTCDate() + 7 * i); return { week: i + 1, starts: d.toISOString().slice(0, 10), open: i < 3 }; });
+}
+const W = (destructive = false, idem = true) => ({ readOnlyHint: false, destructiveHint: destructive, idempotentHint: idem, openWorldHint: false });
+const CONFIRM = { type: "boolean", description: "false or omitted: return a preview only. true: save. Always show the preview to the user and get their OK before sending true." };
+
+const WRITE_TOOLS: Tool[] = [
+  {
+    name: "whoami",
+    title: "My account",
+    description: "Show the signed in Messe Capitolino user and the companies they belong to. Call this first before any write tool.",
+    inputSchema: { type: "object", properties: {} },
+    ann: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: async (_a, ctx) => {
+      const ms = await myCompanies(ctx);
+      const regs = await udb(ctx, `messe_registrations?select=kind,status,created_at&person_id=eq.${ctx.user.id}`) ?? [];
+      return {
+        user: { id: ctx.user.id, email: ctx.user.email, name: ctx.user.user_metadata?.full_name ?? null },
+        companies: ms.map((m: any) => ({ company_id: m.company_id, role: m.role, status: m.status, name: m.messe_companies?.name, booth_url: m.messe_companies ? companyUrl(m.messe_companies) : null })),
+        registrations: regs, my_page: `${SITE}/?my=1`,
+      };
+    },
+  },
+  {
+    name: "upsert_my_company",
+    title: "Create or update my company",
+    description: "Create the user's company profile at Messe Capitolino, or update it if company_id is given. Every field is optional; a company name or a website alone is enough. Draft the intro from what the user told you or from their website, show the preview, then save with confirm true.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        company_id: { type: "string", description: "Give it to update an existing company the user administers. Omit to create." },
+        name: { type: "string" }, name_en: { type: "string" },
+        website: { type: "string" }, country: { type: "string", description: "ISO 3166 alpha-2, e.g. KR" },
+        sector: { type: "string", enum: SECTORS },
+        roles: { type: "array", items: { type: "string", enum: ["exhibitor", "buyer", "distributor", "investor", "media", "influencer"] }, description: "Default exhibitor" },
+        tagline: { type: "string", description: "One line, up to 400 characters" },
+        about: { type: "string", description: "Full company introduction" },
+        confirm: CONFIRM,
+      },
+    },
+    ann: W(false, true),
+    run: async (a, ctx) => {
+      const dm = domainOf(a.website);
+      const kinds = Array.isArray(a.roles) && a.roles.length ? a.roles.slice(0, 6) : ["exhibitor"];
+      const row: any = {
+        name: s(a.name, 200) ?? dm ?? ctx.user?.user_metadata?.full_name ?? "Company", name_en: s(a.name_en, 200),
+        domain: dm, website: dm ? `https://${dm}` : null, country: iso2(a.country),
+        sector: SECTORS.includes(a.sector) ? a.sector : null, primary_kind: kinds[0], kinds,
+        line: s(a.tagline ?? a.about, 400), about: s(a.about ?? a.tagline, 5000),
+      };
+      if (a.company_id) {
+        if (!isUuid(String(a.company_id))) throw new Error("bad company_id");
+        await myAdminCompany(ctx, a.company_id);
+        const patch = Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== null && !(k === "name" && !a.name && !dm)));
+        if (!a.confirm) return preview("update_company", patch);
+        const [c] = await udb(ctx, `messe_companies?id=eq.${a.company_id}`, { method: "PATCH", body: JSON.stringify(patch) });
+        return { saved: true, company: shapeCompany(c ?? { ...patch, id: a.company_id }) };
+      }
+      if (!a.confirm) return preview("create_company", row, "The company appears right away and the venue reviews it afterwards.");
+      const [c] = await udb(ctx, "messe_companies", { method: "POST", body: JSON.stringify({ ...row, created_by: ctx.user.id }) });
+      return { saved: true, company: shapeCompany(c), my_page: `${SITE}/?my=1` };
+    },
+  },
+  {
+    name: "upsert_my_product",
+    title: "Add or update a product",
+    description: "Add a product to the user's company booth, or update it if product_id is given. All fields optional.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        product_id: { type: "string" }, company_id: { type: "string", description: "Omit to use the user's company" },
+        name: { type: "string" }, category: { type: "string" }, summary: { type: "string" }, url: { type: "string" },
+        price_text: { type: "string" }, moq: { type: "string" }, lead_time: { type: "string" },
+        certifications: { type: "array", items: { type: "string" } }, hs_code: { type: "string" }, origin_country: { type: "string" },
+        confirm: CONFIRM,
+      },
+    },
+    ann: W(false, true),
+    run: async (a, ctx) => {
+      const m = await myAdminCompany(ctx, a.company_id);
+      const row: any = {
+        name: s(a.name, 200) ?? s(a.category, 200) ?? domainOf(a.url) ?? "Product", category: s(a.category, 120), summary: s(a.summary, 2000),
+        url: a.url ? (/^https?:\/\//i.test(a.url) ? a.url : `https://${a.url}`) : null, price_text: s(a.price_text, 120), moq: s(a.moq, 120), lead_time: s(a.lead_time, 120),
+        certifications: Array.isArray(a.certifications) ? a.certifications.slice(0, 20).map((x: any) => String(x).slice(0, 40)) : null,
+        hs_code: s(a.hs_code, 20), origin_country: iso2(a.origin_country),
+      };
+      const clean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
+      if (a.product_id) {
+        if (!isUuid(String(a.product_id))) throw new Error("bad product_id");
+        if (!a.confirm) return preview("update_product", clean);
+        const [p] = await udb(ctx, `messe_products?id=eq.${a.product_id}&company_id=eq.${m.company_id}`, { method: "PATCH", body: JSON.stringify(clean) });
+        return { saved: !!p, product: p ?? null };
+      }
+      if (!a.confirm) return preview("create_product", { company: m.messe_companies?.name, ...clean });
+      const [p] = await udb(ctx, "messe_products", { method: "POST", body: JSON.stringify({ company_id: m.company_id, ...clean }) });
+      return { saved: true, product: p, booth_url: m.messe_companies ? companyUrl(m.messe_companies) : null };
+    },
+  },
+  {
+    name: "register_as",
+    title: "Register as buyer, investor or exhibitor",
+    description: "Register the signed in user at the venue as a buyer, investor or exhibitor (visitor registration, not a booth). All fields optional. Buyer and investor: what they look for (interest), company, country.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["buyer", "investor", "exhibitor"] },
+        name: { type: "string", description: "Person name and title" }, company: { type: "string" }, country: { type: "string", description: "ISO2" },
+        interest: { type: "string", description: "Products or sectors they are looking for, or investment focus" },
+        website: { type: "string" },
+        confirm: CONFIRM,
+      },
+      required: ["kind"],
+    },
+    ann: W(false, true),
+    run: async (a, ctx) => {
+      if (!["buyer", "investor", "exhibitor"].includes(a.kind)) throw new Error("kind must be buyer, investor or exhibitor");
+      if (!ctx.user) throw new Error("Sign in required.");
+      const answers: any = a.kind === "exhibitor"
+        ? { "Company name": s(a.company, 200), Country: iso2(a.country), Website: s(a.website, 300), desc: s(a.interest, 2000), Email: ctx.user.email, "Name and title": s(a.name, 200) }
+        : { n: s(a.name, 200), c: s(a.company, 200), k: iso2(a.country), i: s(a.interest, 2000), e: ctx.user.email };
+      const clean = Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== null));
+      if (!a.confirm) return preview(`register_${a.kind}`, clean, "By saving, the user agrees to the venue privacy policy and terms (2026-11-30).");
+      const ed = await venueEdition(ctx);
+      try {
+        await udb(ctx, "messe_registrations", { method: "POST", body: JSON.stringify({ edition_id: ed, person_id: ctx.user.id, kind: a.kind, answers: clean, status: "registered" }) });
+      } catch (e) { if (!String((e as Error).message).startsWith("Already exists")) throw e; return { saved: false, already_registered: true }; }
+      try {
+        await udb(ctx, "messe_consents", { method: "POST", body: JSON.stringify([{ person_id: ctx.user.id, kind: "privacy", version: "2026-11-30", granted: true }, { person_id: ctx.user.id, kind: "terms", version: "2026-11-30", granted: true }]) });
+      } catch { /* 이미 동의 */ }
+      return { saved: true, kind: a.kind, my_page: `${SITE}/?my=1` };
+    },
+  },
+  {
+    name: "booth_status",
+    title: "Booth spots and my booking",
+    description: "Show which booth spots are taken this period, the user's own hold or booking, and which weeks can be booked. Spots are named like C14 (row letter and number from the entrance). Booths are free, first come first served.",
+    inputSchema: { type: "object", properties: {} },
+    ann: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: async (_a, ctx) => {
+      const ed = await venueEdition(ctx);
+      const taken = await urpc(ctx, "messe_spot_taken", { ed }) ?? [];
+      return {
+        weeks: bookingWeeks(), taken: taken.filter((r: any) => !r.mine).map((r: any) => r.code),
+        mine: taken.filter((r: any) => r.mine), pick_on_map: `${SITE}/?reg=booth`,
+        how: "Pick a free spot code (or let the user pick on the map link), then reserve_booth with action hold, then submit.",
+      };
+    },
+  },
+  {
+    name: "reserve_booth",
+    title: "Hold, submit or cancel my booth",
+    description: "Booth booking for the signed in user. hold: keep a spot for 15 minutes for a week (one hold per person). submit: confirm the held spot with booth info (all optional). cancel: release it. Show a preview first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["hold", "submit", "cancel"] },
+        code: { type: "string", description: "Spot code like C14" },
+        week: { type: "integer", minimum: 1, maximum: 3, description: "1 = this week. Only weeks 1 to 3 are open" },
+        company: { type: "string" }, country: { type: "string" }, website: { type: "string" },
+        intro: { type: "string", description: "Up to 400 characters" },
+        images: { type: "array", items: { type: "string" }, description: "Public image URLs" },
+        confirm: CONFIRM,
+      },
+      required: ["action", "code"],
+    },
+    ann: W(true, false),
+    run: async (a, ctx) => {
+      const code = String(a.code ?? "").trim().toUpperCase();
+      if (!/^[A-Z]{1,2}\d{1,3}$/.test(code)) throw new Error("bad spot code, expected like C14");
+      const ed = await venueEdition(ctx);
+      if (a.action === "hold") {
+        const wk = bookingWeeks().find((w) => w.week === (Number(a.week) || 1));
+        if (!wk?.open) throw new Error("that week is not open yet");
+        if (!a.confirm) return preview("hold_booth", { code, week_starts: wk.starts, hold_minutes: 15 });
+        const d = await urpc(ctx, "messe_spot_hold", { ed, c: code, w: wk.starts });
+        return { saved: !!d?.ok, result: d };
+      }
+      if (a.action === "submit") {
+        const info: any = { co: s(a.company, 200), cc: iso2(a.country), web: s(a.website, 300), line: s(a.intro, 400), imgs: Array.isArray(a.images) ? a.images.filter((u: any) => /^https:\/\//.test(u)).slice(0, 8) : undefined };
+        const clean = Object.fromEntries(Object.entries(info).filter(([, v]) => v !== null && v !== undefined));
+        if (!a.confirm) return preview("submit_booth", { code, info: clean }, "The booth shows right away and the venue reviews it afterwards.");
+        let d;
+        try { d = await urpc(ctx, "messe_spot_submit", { ed, c: code, info: clean }); }
+        catch { d = await urpc(ctx, "messe_spot_submit", { ed, c: code }); }
+        return { saved: !!d, result: d, hall: `${SITE}/` };
+      }
+      if (a.action === "cancel") {
+        if (!a.confirm) return preview("cancel_booth", { code });
+        await urpc(ctx, "messe_spot_cancel", { ed, c: code });
+        return { saved: true, cancelled: code };
+      }
+      throw new Error("action must be hold, submit or cancel");
+    },
+  },
+  {
+    name: "save_card",
+    title: "Save a business card",
+    description: "Save a company's card to the user's card book (to follow up later). Give company_id from search results. Optional note and follow up date.",
+    inputSchema: {
+      type: "object",
+      properties: { company_id: { type: "string" }, note: { type: "string" }, follow_up: { type: "string", description: "YYYY-MM-DD" }, confirm: CONFIRM },
+      required: ["company_id"],
+    },
+    ann: W(false, true),
+    run: async (a, ctx) => {
+      if (!isUuid(String(a.company_id))) throw new Error("bad company_id");
+      const [c] = await db(`messe_companies?select=${CO_COLS}&id=eq.${a.company_id}&status=eq.active`);
+      if (!c) throw new Error("company not found");
+      const row = { owner: ctx.user?.id, card_key: `co_${c.id}`, booth_id: c.id, company_name: c.name, cc: c.country, note: s(a.note, 1000), follow_up: /^\d{4}-\d{2}-\d{2}$/.test(a.follow_up ?? "") ? a.follow_up : null, updated_at: new Date().toISOString() };
+      if (!a.confirm) return preview("save_card", { company: c.name, note: row.note, follow_up: row.follow_up });
+      await udb(ctx, "messe_saved_cards?on_conflict=owner,card_key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(row) });
+      return { saved: true, company: c.name, card_book: `${SITE}/?my=1` };
+    },
+  },
+  {
+    name: "my_stats",
+    title: "My booth stats",
+    description: "Booth views and how many visitors saved the card, for companies the user belongs to.",
+    inputSchema: { type: "object", properties: {} },
+    ann: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: async (_a, ctx) => ({ stats: await urpc(ctx, "messe_my_company_stats", {}) ?? [] }),
+  },
+];
+
+const tools: Tool[] = [
+  {
+    name: "search_companies",
+    title: "Search companies",
+    description: "Search companies at Messe Capitolino (exhibitors, buyers, distributors, investors, media) by keyword, role, country or sector. Returns public profiles with booth links. Use it when a buyer or investor asks for suppliers or companies that match their needs.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Keywords matched against company name, tagline, about and sector, e.g. 'wellness device', 'cosmetics OEM'." },
+        role: { type: "string", enum: ["exhibitor", "buyer", "distributor", "investor", "media", "partner", "influencer"], description: "Only companies with this role." },
+        country: { type: "string", description: "ISO 3166 alpha 2 country code, e.g. KR, US, AE." },
+        sector: { type: "string", enum: SECTORS, description: "Only companies in this industry category, the same categories used on the site." },
+        verified_only: { type: "boolean", description: "Only companies the venue has verified." },
+        limit: { type: "integer", minimum: 1, maximum: 25, default: 10 },
+      },
+      additionalProperties: false,
+    },
+    run: async (a) => {
+      let p = `messe_companies?select=${CO_COLS}&status=eq.active&order=verified.desc,name.asc&limit=${clampLimit(a.limit)}`;
+      const q = term(a.query);
+      if (q) {
+        const w = enc(`*${q}*`);
+        p += `&or=(name.ilike.${w},name_en.ilike.${w},line.ilike.${w},about.ilike.${w},sector.ilike.${w})`;
+      }
+      if (a.role) p += `&kinds=cs.${enc(`{${term(a.role)}}`)}`;
+      if (a.country) p += `&country=eq.${enc(term(a.country).toUpperCase())}`;
+      if (a.sector && SECTORS.includes(a.sector)) p += `&sector=eq.${enc(a.sector)}`;
+      if (a.verified_only) p += `&verified=is.true`;
+      const rows = await db(p);
+      return { count: rows.length, companies: rows.map(shapeCompany) };
+    },
+  },
+  {
+    name: "get_company",
+    title: "Get company details",
+    description: "Get one company's full public profile at Messe Capitolino: about, products with trade terms (MOQ, lead time, certifications, HS code), booth content and media. Pass the id or slug from search results.",
+    inputSchema: {
+      type: "object",
+      properties: { company: { type: "string", description: "Company id (uuid) or slug." } },
+      required: ["company"],
+      additionalProperties: false,
+    },
+    run: async (a) => {
+      const key = String(a.company ?? "").trim();
+      if (!key) throw new Error("company is required");
+      const f = isUuid(key) ? `id=eq.${key}` : `slug=eq.${enc(term(key))}`;
+      const [c] = await db(`messe_companies?select=${CO_COLS}&status=eq.active&${f}&limit=1`);
+      if (!c) return { found: false, message: "No public company with that id or slug. Try search_companies." };
+      const [products, booths, media] = await Promise.all([
+        db(`messe_products?select=${PROD_COLS}&company_id=eq.${c.id}&published=is.true&order=sort.asc&limit=50`),
+        db(`messe_booths?select=edition_id,template,headline,body,cta_label,cta_url&company_id=eq.${c.id}&published=is.true`),
+        db(`messe_media?select=kind,url,title,alt,product_id&company_id=eq.${c.id}&order=sort.asc&limit=30`),
+      ]);
+      return {
+        found: true, company: shapeCompany(c),
+        products: products.map(({ company_id: _x, ...p }) => p),
+        booths, media,
+        contact_note: "To contact this company, send an inquiry or meeting request from its booth page. The venue does not hand out personal contact details.",
+      };
+    },
+  },
+  {
+    name: "search_products",
+    title: "Search products",
+    description: "Search products shown by exhibitors at Messe Capitolino by keyword, category, origin country or certification. Each result includes the exhibiting company and its booth link.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Keywords matched against product name, summary and category." },
+        category: { type: "string", description: "Category keyword." },
+        sector: { type: "string", enum: SECTORS, description: "Only products from companies in this industry category." },
+        origin_country: { type: "string", description: "ISO alpha 2 country of origin." },
+        certification: { type: "string", description: "Exact certification label, e.g. 'CE', 'FDA', 'KC'." },
+        limit: { type: "integer", minimum: 1, maximum: 25, default: 10 },
+      },
+      additionalProperties: false,
+    },
+    run: async (a) => {
+      let p = `messe_products?select=${PROD_COLS},company:messe_companies!inner(${CO_COLS},status)&published=is.true&company.status=eq.active&order=sort.asc&limit=${clampLimit(a.limit)}`;
+      const q = term(a.query);
+      if (q) {
+        const w = enc(`*${q}*`);
+        p += `&or=(name.ilike.${w},name_en.ilike.${w},summary.ilike.${w},category.ilike.${w},subcategory.ilike.${w})`;
+      }
+      if (a.sector && SECTORS.includes(a.sector)) p += `&company.sector=eq.${enc(a.sector)}`;
+      if (a.category) p += `&category=ilike.${enc(`*${term(a.category)}*`)}`;
+      if (a.origin_country) p += `&origin_country=eq.${enc(term(a.origin_country).toUpperCase())}`;
+      if (a.certification) p += `&certifications=cs.${enc(`{"${term(a.certification)}"}`)}`;
+      const rows = await db(p);
+      return {
+        count: rows.length,
+        products: rows.map(({ company, company_id: _x, ...pr }) => ({ ...pr, company: shapeCompany(company) })),
+      };
+    },
+  },
+  {
+    name: "list_fairs",
+    title: "List fairs and events",
+    description: "List the fairs held at Messe Capitolino: the permanent exhibition and named fairs with their dates, sectors and halls.",
+    inputSchema: {
+      type: "object",
+      properties: { include_closed: { type: "boolean", description: "Also list fairs that already ended.", default: false } },
+      additionalProperties: false,
+    },
+    run: async (a) => {
+      let p = `messe_editions?select=${ED_COLS}&order=starts_at.asc.nullsfirst`;
+      if (!a.include_closed) p += `&status=in.(open,live,planning)`;
+      const rows = await db(p);
+      return { count: rows.length, fairs: rows };
+    },
+  },
+  {
+    name: "get_venue_info",
+    title: "About the venue",
+    description: "What Messe Capitolino is, how to visit, and how companies, buyers and investors take part.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    run: async () => ({
+      name: "Messe Capitolino", url: SITE, operator: "DARAM Inc. (Republic of Korea)",
+      what: "An online 3D B2B exhibition and convention center set in ancient Rome. The venue is open all year and hosts named trade fairs for set periods.",
+      visit: `Open ${SITE} in a desktop or mobile browser. Walk the halls, open booths, and sign in with Google to exchange business cards, send inquiries and request meetings.`,
+      exhibit: "Companies register their company, apply for a booth in a fair, choose a spot on the floor plan and fill in their booth (logo, images, products, trade terms).",
+      buyers_and_investors: "Buyers, distributors and investors register with their company. The venue verifies them before granting buyer or investor badges.",
+      privacy: "A visitor's contact details reach an exhibitor only when the visitor agrees to share them with that exhibitor.",
+    }),
+  },
+  // ChatGPT 연결과 깊은 검색 호환용 (search, fetch 이름과 모양이 정해져 있음)
+  {
+    name: "search",
+    title: "Search Messe Capitolino",
+    description: "Search companies and products at Messe Capitolino. Returns a list of results with id, title and url. Use fetch with a result id to read the full record.",
+    inputSchema: {
+      type: "object", properties: { query: { type: "string", description: "Search keywords." } },
+      required: ["query"], additionalProperties: false,
+    },
+    run: async (a) => {
+      const q = term(a.query);
+      const w = enc(`*${q}*`);
+      const [cos, prods] = await Promise.all([
+        db(`messe_companies?select=${CO_COLS}&status=eq.active&or=(name.ilike.${w},name_en.ilike.${w},line.ilike.${w},about.ilike.${w},sector.ilike.${w})&limit=10`),
+        db(`messe_products?select=id,name,name_en,summary,company:messe_companies!inner(id,slug,name,status)&published=is.true&company.status=eq.active&or=(name.ilike.${w},name_en.ilike.${w},summary.ilike.${w},category.ilike.${w})&limit=10`),
+      ]);
+      const results = [
+        ...cos.map((c) => ({ id: `company:${c.id}`, title: c.name_en ? `${c.name} (${c.name_en})` : c.name, url: companyUrl(c), text: c.line ?? "" })),
+        ...prods.map((p) => ({ id: `product:${p.id}`, title: `${p.name_en || p.name} by ${p.company.name}`, url: companyUrl(p.company), text: p.summary ?? "" })),
+      ];
+      return { results };
+    },
+  },
+  {
+    name: "fetch",
+    title: "Fetch a Messe Capitolino record",
+    description: "Fetch the full record for an id returned by search (company:<id> or product:<id>).",
+    inputSchema: {
+      type: "object", properties: { id: { type: "string", description: "Result id from search." } },
+      required: ["id"], additionalProperties: false,
+    },
+    run: async (a) => {
+      const [kind, id] = String(a.id ?? "").split(":");
+      if (!isUuid(id ?? "")) throw new Error("unknown id");
+      if (kind === "company") {
+        const d = await tools.find((t) => t.name === "get_company")!.run({ company: id });
+        if (!d.found) throw new Error("not found");
+        return { id: a.id, title: d.company.name, url: d.company.booth_url, text: JSON.stringify(d, null, 1), metadata: { type: "company" } };
+      }
+      if (kind === "product") {
+        const [p] = await db(`messe_products?select=${PROD_COLS},company:messe_companies!inner(${CO_COLS},status)&id=eq.${id}&published=is.true&company.status=eq.active`);
+        if (!p) throw new Error("not found");
+        const { company, company_id: _x, ...pr } = p;
+        const c = shapeCompany(company);
+        return { id: a.id, title: pr.name_en || pr.name, url: c.booth_url, text: JSON.stringify({ product: pr, company: c }, null, 1), metadata: { type: "product" } };
+      }
+      throw new Error("unknown id");
+    },
+  },
+  ...WRITE_TOOLS,
+];
+
+// ---------- MCP JSON-RPC ----------
+async function rpc(msg: any, ctx: Ctx): Promise<any | null> {
+  const { id, method, params } = msg ?? {};
+  const isNote = id === undefined || id === null;
+  const ok = (result: any) => ({ jsonrpc: "2.0", id, result });
+  const err = (code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+  try {
+    switch (method) {
+      case "initialize": {
+        const want = params?.protocolVersion;
+        return ok({
+          protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0],
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { ...SERVER, title: "Messe Capitolino", websiteUrl: SITE },
+          instructions: INSTRUCTIONS,
+        });
+      }
+      case "ping": return ok({});
+      case "tools/list":
+        return ok({
+          tools: tools.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema, annotations: { title: t.title, ...(t.ann ?? RO) } })),
+        });
+      case "tools/call": {
+        const t = tools.find((x) => x.name === params?.name);
+        if (!t) return err(-32602, `Unknown tool: ${params?.name}`);
+        try {
+          const out = await t.run(params?.arguments ?? {}, ctx);
+          return ok({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out, isError: false });
+        } catch (e) {
+          return ok({ content: [{ type: "text", text: `Error: ${(e as Error).message}` }], isError: true });
+        }
+      }
+      case "resources/list": return ok({ resources: [] });
+      case "prompts/list": return ok({ prompts: [] });
+      default:
+        if (isNote) return null; // notifications/initialized 등
+        return err(-32601, `Method not found: ${method}`);
+    }
+  } catch (e) {
+    return err(-32603, (e as Error).message);
+  }
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS, DELETE",
+  "Access-Control-Allow-Headers": "authorization, content-type, mcp-session-id, mcp-protocol-version, x-client-info, apikey",
+  "Access-Control-Expose-Headers": "mcp-session-id",
+};
+
+// ---------- OAuth (Supabase Auth OAuth 2.1 서버가 인가 서버, 이 함수는 보호 자원) ----------
+function baseUrl(req: Request): string {
+  // 프록시(mcp 도메인) 뒤에서도 바깥 주소를 쓰도록
+  const xf = req.headers.get("x-forwarded-host");
+  const u = new URL(req.url);
+  const host = xf ?? u.host;
+  const path = xf ? u.pathname.replace(/\/functions\/v1\/messe-mcp-v2/, "") : u.pathname;
+  return `https://${host}${path.replace(/\/\.well-known\/oauth-protected-resource.*$/, "").replace(/\/$/, "")}`;
+}
+async function userFromToken(token: string): Promise<any | null> {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` } });
+  return r.ok ? await r.json() : null;
+}
+function unauthorized(base: string, why: string): Response {
+  return new Response(JSON.stringify({ error: "unauthorized", error_description: why }), {
+    status: 401,
+    headers: { ...CORS, "content-type": "application/json", "WWW-Authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource", scope="openid email profile"` },
+  });
+}
+
+export async function handle(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const base = baseUrl(req);
+  if (new URL(req.url).pathname.includes("/.well-known/oauth-protected-resource")) {
+    return Response.json({ resource: base, authorization_servers: [AUTH_ISSUER], scopes_supported: ["openid", "email", "profile"], bearer_methods_supported: ["header"], resource_name: "Messe Capitolino", resource_documentation: `${SITE}/ai/` }, { headers: CORS });
+  }
+  if (req.method === "GET") {
+    if ((req.headers.get("accept") ?? "").includes("text/event-stream")) return new Response(null, { status: 405, headers: CORS });
+    return new Response(JSON.stringify({ name: "Messe Capitolino MCP server v2 (sign in)", site: SITE }), { headers: { ...CORS, "content-type": "application/json" } });
+  }
+  if (req.method === "DELETE") return new Response(null, { status: 200, headers: CORS });
+  if (req.method !== "POST") return new Response(null, { status: 405, headers: CORS });
+  // v2 는 로그인 필수 (연결할 때 한 번 로그인). 조회 도구도 로그인 뒤 그대로 쓸 수 있다
+  const auth = req.headers.get("authorization") ?? "";
+  const token = /^Bearer\s+(.+)$/i.exec(auth)?.[1] ?? null;
+  if (!token || token === ANON_KEY) return unauthorized(base, "Sign in with your Messe Capitolino account");
+  const user = await userFromToken(token);
+  if (!user?.id) return unauthorized(base, "Session expired, sign in again");
+  const ctx: Ctx = { token, user, base };
+  let body: any;
+  try { body = await req.json(); } catch {
+    return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400, headers: CORS });
+  }
+  const batch = Array.isArray(body);
+  const outs = (await Promise.all((batch ? body : [body]).map((m: any) => rpc(m, ctx)))).filter((x) => x !== null);
+  if (!outs.length) return new Response(null, { status: 202, headers: CORS });
+  return Response.json(batch ? outs : outs[0], { headers: CORS });
+}
+
+// deno-lint-ignore no-explicit-any
+const G = globalThis as any;
+if (G.Deno?.serve) G.Deno.serve(handle);
