@@ -668,14 +668,9 @@ const CORS = {
 };
 
 // ---------- OAuth (Supabase Auth OAuth 2.1 서버가 인가 서버, 이 함수는 보호 자원) ----------
-function baseUrl(req: Request): string {
-  // 프록시(mcp 도메인) 뒤에서도 바깥 주소를 쓰도록
-  const xf = req.headers.get("x-forwarded-host");
-  const u = new URL(req.url);
-  const host = xf ?? u.host;
-  const path = xf ? u.pathname.replace(/\/functions\/v1\/messe-mcp-v2/, "") : u.pathname;
-  return `https://${host}${path.replace(/\/\.well-known\/oauth-protected-resource.*$/, "").replace(/\/$/, "")}`;
-}
+// 바깥 주소. 프록시(예 mcp 도메인)로 옮기면 MCP_PUBLIC_URL 비밀값만 바꾼다
+const PUBLIC_URL = (env("MCP_PUBLIC_URL") ?? `${SUPABASE_URL}/functions/v1/messe-mcp-v2`).replace(/\/$/, "");
+function baseUrl(_req: Request): string { return PUBLIC_URL; }
 async function userFromToken(token: string): Promise<any | null> {
   const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` } });
   return r.ok ? await r.json() : null;
