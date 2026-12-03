@@ -8,7 +8,9 @@ const SUPABASE_URL = env("SUPABASE_URL") ?? "https://cjlzuojkuzsqgvvymxaq.supaba
 const ANON_KEY = env("MESSE_PUBLIC_KEY") ?? "sb_publishable_ZRpU6JpWT93AfNG_L9aqZA_wsnY1Wph";
 const SITE = "https://messe.capitolino.org";
 const SERVER = { name: "messe-capitolino", version: "0.2.0" };
-const AUTH_ISSUER = `${SUPABASE_URL}/auth/v1`;
+// 로그인 제공업체 주소. 프록시 도메인으로 바꿀 때 MCP_AUTH_ISSUER 비밀값만 바꾼다
+const AUTH_ISSUER = env("MCP_AUTH_ISSUER") ?? `${SUPABASE_URL}/auth/v1`;
+const SCOPES = (env("MCP_SCOPES") ?? "openid email profile").split(" ").filter(Boolean);
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 const CO_COLS = "id,slug,name,name_en,primary_kind,kinds,country,sector,categories,line,about,logo_url,website,verified";
@@ -143,6 +145,7 @@ const WRITE_TOOLS: Tool[] = [
         roles: { type: "array", items: { type: "string", enum: ["exhibitor", "buyer", "distributor", "investor", "media", "influencer"] }, description: "Default exhibitor" },
         tagline: { type: "string", description: "One line, up to 400 characters" },
         about: { type: "string", description: "Full company introduction" },
+        logo_url: { type: "string", description: "https link to a square logo image (PNG, JPG, SVG or WebP)" },
         confirm: CONFIRM,
       },
     },
@@ -155,11 +158,14 @@ const WRITE_TOOLS: Tool[] = [
         domain: dm, website: dm ? `https://${dm}` : null, country: iso2(a.country),
         sector: SECTORS.includes(a.sector) ? a.sector : null, primary_kind: kinds[0], kinds,
         line: s(a.tagline ?? a.about, 400), about: s(a.about ?? a.tagline, 5000),
+        logo_url: /^https:\/\/\S+$/i.test(String(a.logo_url ?? "")) ? String(a.logo_url).slice(0, 1000) : null,
       };
       if (a.company_id) {
         if (!isUuid(String(a.company_id))) throw new Error("bad company_id");
         await myAdminCompany(ctx, a.company_id);
-        const patch = Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== null && !(k === "name" && !a.name && !dm)));
+        // 수정할 때는 사용자가 준 값만 바꾼다. 이름과 역할은 따로 말하지 않으면 그대로 둔다
+        const given: Record<string, boolean> = { name: !!s(a.name, 200), kinds: Array.isArray(a.roles) && a.roles.length > 0, primary_kind: Array.isArray(a.roles) && a.roles.length > 0, line: !!(a.tagline ?? a.about), about: !!(a.about ?? a.tagline) };
+        const patch = Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== null && (given[k] ?? true)));
         if (!a.confirm) return preview("update_company", patch);
         const [c] = await udb(ctx, `messe_companies?id=eq.${a.company_id}`, { method: "PATCH", body: JSON.stringify(patch) });
         return { saved: true, company: shapeCompany(c ?? { ...patch, id: a.company_id }) };
@@ -678,7 +684,7 @@ async function userFromToken(token: string): Promise<any | null> {
 function unauthorized(base: string, why: string): Response {
   return new Response(JSON.stringify({ error: "unauthorized", error_description: why }), {
     status: 401,
-    headers: { ...CORS, "content-type": "application/json", "WWW-Authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource", scope="openid email profile"` },
+    headers: { ...CORS, "content-type": "application/json", "WWW-Authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource", scope="${SCOPES.join(" ")}"` },
   });
 }
 
@@ -686,7 +692,7 @@ export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const base = baseUrl(req);
   if (new URL(req.url).pathname.includes("/.well-known/oauth-protected-resource")) {
-    return Response.json({ resource: base, authorization_servers: [AUTH_ISSUER], scopes_supported: ["openid", "email", "profile"], bearer_methods_supported: ["header"], resource_name: "Messe Capitolino", resource_documentation: `${SITE}/ai/` }, { headers: CORS });
+    return Response.json({ resource: base, authorization_servers: [AUTH_ISSUER], scopes_supported: SCOPES, bearer_methods_supported: ["header"], resource_name: "Messe Capitolino", resource_documentation: `${SITE}/ai/` }, { headers: CORS });
   }
   if (req.method === "GET") {
     if ((req.headers.get("accept") ?? "").includes("text/event-stream")) return new Response(null, { status: 405, headers: CORS });
