@@ -332,13 +332,13 @@ const WRITE_TOOLS: Tool[] = [
   {
     name: "post_sourcing_request",
     title: "Post what I am looking for",
-    description: "Buyer side: publish a sourcing request (what product, quantity, origin, deadline) so exhibitors and their AI can find it and respond. Only title is needed.",
+    description: "Buyer side: publish a sourcing request (what product, quantity, origin, deadline) so exhibitors and their AI can find it and respond. Ask about at most these five things: what, quantity, origin country, needed by, details. Either what or details is enough.",
     inputSchema: {
       type: "object",
       properties: {
-        title: { type: "string" }, details: { type: "string" }, sector: { type: "string", enum: SECTORS },
+        title: { type: "string", description: "What they want to buy" }, quantity: { type: "string" },
         target_countries: { type: "array", items: { type: "string" }, description: "Preferred origin, ISO2" },
-        quantity: { type: "string" }, budget: { type: "string" }, needed_by: { type: "string", description: "YYYY-MM-DD" },
+        needed_by: { type: "string", description: "YYYY-MM-DD" }, details: { type: "string" },
         request_id: { type: "string", description: "Give to update, or with close true to close it" }, close: { type: "boolean" },
         confirm: CONFIRM,
       },
@@ -353,12 +353,13 @@ const WRITE_TOOLS: Tool[] = [
       }
       const mine = (await myCompanies(ctx)).find((m: any) => m.status === "active");
       const row: any = {
-        title: s(a.title, 200) ?? s(a.details, 200) ?? "Sourcing request", details: s(a.details, 4000), sector: SECTORS.includes(a.sector) ? a.sector : null,
+        title: s(a.title, 200), details: s(a.details, 4000),
         target_countries: Array.isArray(a.target_countries) ? a.target_countries.map(iso2).filter(Boolean) : null,
         buyer_country: mine?.messe_companies?.country ?? null, company_id: mine?.company_id ?? null,
-        quantity: s(a.quantity, 120), budget_text: s(a.budget, 120), needed_by: /^\d{4}-\d{2}-\d{2}$/.test(a.needed_by ?? "") ? a.needed_by : null,
+        quantity: s(a.quantity, 120), needed_by: /^\d{4}-\d{2}-\d{2}$/.test(a.needed_by ?? "") ? a.needed_by : null,
       };
       const clean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
+      if (!clean.title && !clean.details) throw new Error("Say what they are looking for (title or details).");
       if (!a.confirm) return preview(a.request_id ? "update_sourcing_request" : "post_sourcing_request", clean, "It becomes visible to all exhibitors. Your contact details stay hidden until you accept a reply.");
       if (a.request_id) {
         const [r] = await udb(ctx, `messe_sourcing_requests?id=eq.${a.request_id}`, { method: "PATCH", body: JSON.stringify({ ...clean, updated_at: new Date().toISOString() }) });
@@ -374,13 +375,9 @@ const WRITE_TOOLS: Tool[] = [
     description: "Exhibitor side: find open sourcing requests from buyers by keyword, sector or buyer country, so the exhibitor can answer with send_contact_request.",
     inputSchema: { type: "object", properties: { query: { type: "string" }, sector: { type: "string", enum: SECTORS }, buyer_country: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 25 } } },
     ann: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    run: async (a, ctx) => {
-      let p = `messe_sourcing_requests?select=id,title,details,sector,categories,target_countries,buyer_country,quantity,budget_text,needed_by,created_at,company:messe_companies(id,slug,name,country,verified)&status=eq.open&order=created_at.desc&limit=${clampLimit(a.limit)}`;
-      const q = term(a.query); if (q) p += `&or=(title.ilike.*${enc(q)}*,details.ilike.*${enc(q)}*)`;
-      if (a.sector && SECTORS.includes(a.sector)) p += `&sector=eq.${enc(a.sector)}`;
-      const bc = iso2(a.buyer_country); if (bc) p += `&buyer_country=eq.${bc}`;
-      return { requests: await udb(ctx, p) ?? [] };
-    },
+    run: async (a, ctx) => ({
+      requests: await urpc(ctx, "messe_open_sourcing", { q: term(a.query) || null, sec: SECTORS.includes(a.sector) ? a.sector : null, bc: iso2(a.buyer_country), lim: clampLimit(a.limit) }) ?? [],
+    }),
   },
   {
     name: "send_contact_request",
@@ -435,11 +432,10 @@ const WRITE_TOOLS: Tool[] = [
     ann: W(false, true),
     run: async (a, ctx) => {
       if (!isUuid(String(a.request_id))) throw new Error("bad request_id");
-      const patch = { status: a.accept ? "accepted" : "declined", reply: s(a.reply, 4000), answered_at: new Date().toISOString(), answered_by: ctx.user.id };
-      if (!a.confirm) return preview("answer_contact_request", patch, a.accept ? "Accepting shares your name, email and company with the sender." : undefined);
-      const [r] = await udb(ctx, `messe_contact_requests?id=eq.${a.request_id}`, { method: "PATCH", body: JSON.stringify(patch) });
-      if (!r) throw new Error("not found or not yours to answer");
-      return { saved: true, status: r.status };
+      const reply = s(a.reply, 4000);
+      if (!a.confirm) return preview("answer_contact_request", { accept: !!a.accept, reply }, a.accept ? "Accepting shares your name, email and company with the sender." : undefined);
+      const st = await urpc(ctx, "messe_cr_answer", { rid: a.request_id, accept: !!a.accept, reply_text: reply });
+      return { saved: true, status: st };
     },
   },
 ];
