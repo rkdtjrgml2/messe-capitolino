@@ -671,6 +671,39 @@ async function rpc(msg: any, ctx: Ctx): Promise<any | null> {
   }
 }
 
+// ---------- 사용 집계 (석희 12/3 요청: 몇 명이 연결했나). 서비스 키로 messe_mcp_usage 에만 기록, 실패해도 응답에 영향 없음 ----------
+const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
+const TEST_USERS = new Set((env("MCP_TEST_USERS") ?? "").split(",").map((x) => x.trim()).filter(Boolean));
+async function sha(x: string): Promise<string> {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x));
+  return Array.from(new Uint8Array(b)).slice(0, 12).map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+function logUsage(req: Request, msgs: any[], server: string, userId: string | null) {
+  if (!SERVICE_KEY) return;
+  const work = (async () => {
+    const ua = (req.headers.get("user-agent") ?? "").slice(0, 200);
+    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+    const ipHash = ip ? await sha(`${ip}|${SUPABASE_URL}`) : null;
+    const test = !!req.headers.get("x-messe-test") || /curl|python|node|undici|deno|axios|go-http|wget|postman|insomnia/i.test(ua) || (!!userId && TEST_USERS.has(userId));
+    const rows = msgs.filter((m) => m && typeof m.method === "string" && m.method !== "notifications/initialized" && m.method !== "ping").map((m) => ({
+      server, method: m.method.slice(0, 60),
+      tool: m.method === "tools/call" ? String(m.params?.name ?? "").slice(0, 60) : null,
+      client: m.method === "initialize" ? String(m.params?.clientInfo?.name ?? "").slice(0, 80) || null : null,
+      client_version: m.method === "initialize" ? String(m.params?.clientInfo?.version ?? "").slice(0, 40) || null : null,
+      user_agent: ua || null, ip_hash: ipHash, user_id: userId, test,
+    }));
+    if (!rows.length) return;
+    await fetch(`${SUPABASE_URL}/rest/v1/messe_mcp_usage`, {
+      method: "POST",
+      headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(rows),
+    });
+  })().catch(() => {});
+  // deno-lint-ignore no-explicit-any
+  const er = (globalThis as any).EdgeRuntime;
+  if (er?.waitUntil) er.waitUntil(work);
+}
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS, DELETE",
@@ -717,6 +750,7 @@ export async function handle(req: Request): Promise<Response> {
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400, headers: CORS });
   }
   const batch = Array.isArray(body);
+  logUsage(req, batch ? body : [body], "v2", user.id);
   const outs = (await Promise.all((batch ? body : [body]).map((m: any) => rpc(m, ctx)))).filter((x) => x !== null);
   if (!outs.length) return new Response(null, { status: 202, headers: CORS });
   return Response.json(batch ? outs : outs[0], { headers: CORS });
