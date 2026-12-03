@@ -167,11 +167,13 @@ const WRITE_TOOLS: Tool[] = [
         const given: Record<string, boolean> = { name: !!s(a.name, 200), kinds: Array.isArray(a.roles) && a.roles.length > 0, primary_kind: Array.isArray(a.roles) && a.roles.length > 0, line: !!(a.tagline ?? a.about), about: !!(a.about ?? a.tagline) };
         const patch = Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== null && (given[k] ?? true)));
         if (!a.confirm) return preview("update_company", patch);
-        const [c] = await udb(ctx, `messe_companies?id=eq.${a.company_id}`, { method: "PATCH", body: JSON.stringify(patch) });
+        // 로그인 사용자는 회사 표 전체 열을 읽을 수 없어서 돌려받지 않고, 저장 뒤 공개 열만 다시 읽는다
+        await udb(ctx, `messe_companies?id=eq.${a.company_id}`, { method: "PATCH", body: JSON.stringify(patch), headers: { Prefer: "return=minimal" } });
+        const [c] = await db(`messe_companies?select=${CO_COLS}&id=eq.${a.company_id}`).catch(() => [null]);
         return { saved: true, company: shapeCompany(c ?? { ...patch, id: a.company_id }) };
       }
       if (!a.confirm) return preview("create_company", row, "The company appears right away and the venue reviews it afterwards.");
-      const [c] = await udb(ctx, "messe_companies", { method: "POST", body: JSON.stringify({ ...row, created_by: ctx.user.id }) });
+      const [c] = await udb(ctx, "messe_companies?select=id,name,country", { method: "POST", body: JSON.stringify({ ...row, created_by: ctx.user.id }) });
       return { saved: true, company: shapeCompany(c), my_page: `${SITE}/?my=1` };
     },
   },
