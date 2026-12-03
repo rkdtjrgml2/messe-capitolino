@@ -18,7 +18,7 @@ const ED_COLS = "id,code,slug,title,title_en,kind,status,starts_at,ends_at,serie
 const INSTRUCTIONS = `Messe Capitolino (${SITE}) is an online 3D B2B exhibition and convention center operated by DARAM Inc. (Korea). It is open all year, and named trade fairs run inside it for set periods.
 Use these tools to find exhibiting companies, their products and booths, and the fairs held at the venue. Results contain public profile data only. Personal contact details of people are never returned; contact goes through the venue (booth inquiry or meeting request on the site), and an exhibitor receives a visitor's details only when that visitor agreed.
 Always give the user the company or booth link from the result so they can visit the booth.
-The user is signed in to their own Messe Capitolino account. With whoami, upsert_my_company, upsert_my_product, register_as, booth_status, reserve_booth, save_card and my_stats you can act for them: register their company, products, buyer or investor profile, and book a free booth. Every field is optional. Call write tools first without confirm to get a preview, show it, and only after the user agrees call again with confirm true. Never invent facts about the user's company; ask or use their website.`;
+The user is signed in to their own Messe Capitolino account. With the write tools you can act for them: register their company, products, buyer or investor profile, book a free booth, post what they are looking for, find buyer requests, and send or answer contact requests, so buyers and exhibitors can deal through their AI without opening the site. Every field is optional. Call write tools first without confirm to get a preview, show it, and only after the user agrees call again with confirm true. Never invent facts about the user's company; ask or use their website.`;
 
 function env(k: string): string | undefined {
   try {
@@ -327,6 +327,120 @@ const WRITE_TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: {} },
     ann: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: async (_a, ctx) => ({ stats: await urpc(ctx, "messe_my_company_stats", {}) ?? [] }),
+  },
+  // ---- 교류: 사이트 접속 없이 AI끼리 찾고 연락 (DB db/mcp_exchange_draft.sql 적용 후 동작) ----
+  {
+    name: "post_sourcing_request",
+    title: "Post what I am looking for",
+    description: "Buyer side: publish a sourcing request (what product, quantity, origin, deadline) so exhibitors and their AI can find it and respond. Only title is needed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string" }, details: { type: "string" }, sector: { type: "string", enum: SECTORS },
+        target_countries: { type: "array", items: { type: "string" }, description: "Preferred origin, ISO2" },
+        quantity: { type: "string" }, budget: { type: "string" }, needed_by: { type: "string", description: "YYYY-MM-DD" },
+        request_id: { type: "string", description: "Give to update, or with close true to close it" }, close: { type: "boolean" },
+        confirm: CONFIRM,
+      },
+    },
+    ann: W(false, false),
+    run: async (a, ctx) => {
+      if (a.request_id && a.close) {
+        if (!isUuid(String(a.request_id))) throw new Error("bad request_id");
+        if (!a.confirm) return preview("close_sourcing_request", { request_id: a.request_id });
+        await udb(ctx, `messe_sourcing_requests?id=eq.${a.request_id}`, { method: "PATCH", body: JSON.stringify({ status: "closed", updated_at: new Date().toISOString() }) });
+        return { saved: true, closed: a.request_id };
+      }
+      const mine = (await myCompanies(ctx)).find((m: any) => m.status === "active");
+      const row: any = {
+        title: s(a.title, 200) ?? s(a.details, 200) ?? "Sourcing request", details: s(a.details, 4000), sector: SECTORS.includes(a.sector) ? a.sector : null,
+        target_countries: Array.isArray(a.target_countries) ? a.target_countries.map(iso2).filter(Boolean) : null,
+        buyer_country: mine?.messe_companies?.country ?? null, company_id: mine?.company_id ?? null,
+        quantity: s(a.quantity, 120), budget_text: s(a.budget, 120), needed_by: /^\d{4}-\d{2}-\d{2}$/.test(a.needed_by ?? "") ? a.needed_by : null,
+      };
+      const clean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
+      if (!a.confirm) return preview(a.request_id ? "update_sourcing_request" : "post_sourcing_request", clean, "It becomes visible to all exhibitors. Your contact details stay hidden until you accept a reply.");
+      if (a.request_id) {
+        const [r] = await udb(ctx, `messe_sourcing_requests?id=eq.${a.request_id}`, { method: "PATCH", body: JSON.stringify({ ...clean, updated_at: new Date().toISOString() }) });
+        return { saved: !!r, request: r };
+      }
+      const [r] = await udb(ctx, "messe_sourcing_requests", { method: "POST", body: JSON.stringify(clean) });
+      return { saved: true, request: r };
+    },
+  },
+  {
+    name: "search_sourcing_requests",
+    title: "Find buyer requests",
+    description: "Exhibitor side: find open sourcing requests from buyers by keyword, sector or buyer country, so the exhibitor can answer with send_contact_request.",
+    inputSchema: { type: "object", properties: { query: { type: "string" }, sector: { type: "string", enum: SECTORS }, buyer_country: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 25 } } },
+    ann: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: async (a, ctx) => {
+      let p = `messe_sourcing_requests?select=id,title,details,sector,categories,target_countries,buyer_country,quantity,budget_text,needed_by,created_at,company:messe_companies(id,slug,name,country,verified)&status=eq.open&order=created_at.desc&limit=${clampLimit(a.limit)}`;
+      const q = term(a.query); if (q) p += `&or=(title.ilike.*${enc(q)}*,details.ilike.*${enc(q)}*)`;
+      if (a.sector && SECTORS.includes(a.sector)) p += `&sector=eq.${enc(a.sector)}`;
+      const bc = iso2(a.buyer_country); if (bc) p += `&buyer_country=eq.${bc}`;
+      return { requests: await udb(ctx, p) ?? [] };
+    },
+  },
+  {
+    name: "send_contact_request",
+    title: "Contact a company or buyer",
+    description: "Send an inquiry, meeting request, quote or offer to a company (company_id) or as a reply to a buyer's sourcing request (request_id). Contact details are shared only after the other side accepts. Limit 30 per day.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        company_id: { type: "string" }, request_id: { type: "string" },
+        kind: { type: "string", enum: ["inquiry", "meeting", "quote", "offer"] },
+        message: { type: "string" }, confirm: CONFIRM,
+      },
+      required: ["message"],
+    },
+    ann: W(false, false),
+    run: async (a, ctx) => {
+      const to_company = a.company_id && isUuid(String(a.company_id)) ? a.company_id : null;
+      const to_request = a.request_id && isUuid(String(a.request_id)) ? a.request_id : null;
+      if (!to_company && !to_request) throw new Error("give company_id or request_id");
+      const mine = (await myCompanies(ctx)).find((m: any) => m.status === "active");
+      const row = { to_company, to_request, from_company: mine?.company_id ?? null, kind: ["inquiry", "meeting", "quote", "offer"].includes(a.kind) ? a.kind : "inquiry", message: s(a.message, 4000) ?? "Hello" };
+      if (!a.confirm) return preview("send_contact_request", { ...row, from: mine?.messe_companies?.name ?? ctx.user.email });
+      const [r] = await udb(ctx, "messe_contact_requests", { method: "POST", body: JSON.stringify(row) });
+      return { saved: true, request_id: r?.id, status: r?.status };
+    },
+  },
+  {
+    name: "my_inbox",
+    title: "My requests inbox",
+    description: "Contact requests the user received (for their company or their sourcing requests) and the ones they sent, with status. For accepted ones the other side's contact is included.",
+    inputSchema: { type: "object", properties: { box: { type: "string", enum: ["received", "sent", "all"] } } },
+    ann: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: async (a, ctx) => {
+      const rows = await udb(ctx, "messe_contact_requests?select=id,kind,message,status,reply,created_at,answered_at,from_person,to_company,to_request,from_co:messe_companies!from_company(id,name,country),to_co:messe_companies!to_company(id,name)&order=created_at.desc&limit=50") ?? [];
+      const box = a.box ?? "all";
+      const out = [];
+      for (const r of rows) {
+        const sent = r.from_person === ctx.user.id;
+        if ((box === "received" && sent) || (box === "sent" && !sent)) continue;
+        const item: any = { id: r.id, direction: sent ? "sent" : "received", kind: r.kind, message: r.message, status: r.status, reply: r.reply, from: r.from_co?.name ?? null, to: r.to_co?.name ?? (r.to_request ? "sourcing request" : null), created_at: r.created_at };
+        if (r.status === "accepted") { try { item.contact = (await urpc(ctx, "messe_cr_contact", { rid: r.id }))?.[0] ?? null; } catch { /* */ } }
+        out.push(item);
+      }
+      return { requests: out };
+    },
+  },
+  {
+    name: "answer_contact_request",
+    title: "Accept or decline a request",
+    description: "Accept or decline a received contact request, with an optional reply. Accepting shares both sides' contact details.",
+    inputSchema: { type: "object", properties: { request_id: { type: "string" }, accept: { type: "boolean" }, reply: { type: "string" }, confirm: CONFIRM }, required: ["request_id", "accept"] },
+    ann: W(false, true),
+    run: async (a, ctx) => {
+      if (!isUuid(String(a.request_id))) throw new Error("bad request_id");
+      const patch = { status: a.accept ? "accepted" : "declined", reply: s(a.reply, 4000), answered_at: new Date().toISOString(), answered_by: ctx.user.id };
+      if (!a.confirm) return preview("answer_contact_request", patch, a.accept ? "Accepting shares your name, email and company with the sender." : undefined);
+      const [r] = await udb(ctx, `messe_contact_requests?id=eq.${a.request_id}`, { method: "PATCH", body: JSON.stringify(patch) });
+      if (!r) throw new Error("not found or not yours to answer");
+      return { saved: true, status: r.status };
+    },
   },
 ];
 
