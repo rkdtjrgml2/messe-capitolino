@@ -1,0 +1,9 @@
+# mcp.capitolino.org 를 Supabase의 Messe Capitolino MCP 서버로 이어 주는 설정 (Netlify, 코드 없음)
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/*"
+  to = "https://cjlzuojkuzsqgvvymxaq.supabase.co/functions/v1/messe-mcp"
+  status = 200
+  force = true

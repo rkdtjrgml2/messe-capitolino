@@ -1,0 +1,3 @@
+# Messe Capitolino MCP 서버 설정. 1단계 공개 읽기 도구라 MCP 클라이언트가 Supabase JWT 없이 부를 수 있게 함
+[functions.messe-mcp]
+verify_jwt = false
