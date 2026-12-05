@@ -18,7 +18,7 @@ const PROD_COLS = "id,company_id,name,name_en,category,subcategory,summary,body,
 const ED_COLS = "id,code,slug,title,title_en,kind,status,starts_at,ends_at,series,sectors,halls,about,host_type,organizer_name";
 
 const INSTRUCTIONS = `Messe Capitolino (${SITE}) is an online 3D B2B exhibition and convention center operated by DARAM Inc. (Korea). It is open all year, and named trade fairs run inside it for set periods.
-Use these tools to find exhibiting companies, their products and booths, and the fairs held at the venue. Results contain public profile data only. Personal contact details of people are never returned; contact goes through the venue (booth inquiry or meeting request on the site), and an exhibitor receives a visitor's details only when that visitor agreed.
+Use these tools to find exhibiting companies, their products and booths, and the fairs held at the venue. Results contain public profile data. People at the venue publish business cards for networking: search_people (and get_company) return those cards, including email or phone when the person put a contact on their card to share it. A card without a public contact can still be reached with send_contact_request or from the booth page.
 Always give the user the company or booth link from the result so they can visit the booth.
 The user is signed in to their own Messe Capitolino account. With the write tools you can act for them: register their company, products, buyer or investor profile, book a free booth, so buyers and exhibitors can deal through their AI without opening the site. Every field is optional. Call write tools first without confirm to get a preview, show it, and only after the user agrees call again with confirm true. Never invent facts about the user's company; ask or use their website.`;
 
@@ -50,6 +50,15 @@ function clampLimit(n: unknown, d = 10, max = 25) {
 }
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 function companyUrl(c: any) { return `${SITE}/?company=${enc(c.slug || c.id)}`; }
+function shapeCard(p: any) {
+  const links = Object.fromEntries(Object.entries(p.links ?? {}).filter(([, v]) => typeof v === "string" && v));
+  return {
+    id: p.id, name: p.name, title: p.title || null, company: p.company_name || p.company_text || null,
+    company_id: p.company_id || null, company_booth_url: p.company_id ? companyUrl({ id: p.company_id, slug: p.company_slug }) : null,
+    country: p.country || null, role: p.role || null, email: p.email || null, phone: p.phone || null,
+    links: Object.keys(links).length ? links : null,
+  };
+}
 function shapeCompany(c: any) {
   return {
     id: c.id, slug: c.slug, name: c.name, name_en: c.name_en, roles: c.kinds?.length ? c.kinds : [c.primary_kind],
@@ -484,6 +493,29 @@ const tools: Tool[] = [
     },
   },
   {
+    name: "search_people",
+    title: "Search business cards",
+    description: "Search the business cards people published at Messe Capitolino (exhibitors, buyers, investors, distributors, media, visitors) by name, title, company, role or country, for networking. Each card has name, title, company, country, role, channel links, and email or phone when the person made them public on their card. Use company_id to list the people of one company.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Words matched against name, title and company, e.g. 'sales director', 'KAISAR'." },
+        role: { type: "string", enum: ["visitor", "exhibitor", "buyer", "distributor", "investor", "media", "partner", "influencer"], description: "Only cards with this role." },
+        country: { type: "string", description: "ISO alpha 2 country code." },
+        company_id: { type: "string", description: "Company id from search_companies, to list its people." },
+        limit: { type: "integer", minimum: 1, maximum: 50, default: 20 },
+      },
+      additionalProperties: false,
+    },
+    run: async (a, ctx) => {
+      const rows = await urpc(ctx, "messe_people_public", {
+        p_q: term(a.query) || null, p_role: term(a.role) || null, p_country: iso2(a.country),
+        p_company: isUuid(String(a.company_id ?? "")) ? a.company_id : null, p_limit: Math.min(Math.max(Number(a.limit) || 20, 1), 50),
+      }) ?? [];
+      return { count: rows.length, cards: rows.map(shapeCard), note: "Cards without email or phone: use send_contact_request to reach the person through the venue." };
+    },
+  },
+  {
     name: "get_company",
     title: "Get company details",
     description: "Get one company's full public profile at Messe Capitolino: about, products with trade terms (MOQ, lead time, certifications, HS code), booth content and media. Pass the id or slug from search results.",
@@ -493,7 +525,7 @@ const tools: Tool[] = [
       required: ["company"],
       additionalProperties: false,
     },
-    run: async (a) => {
+    run: async (a, ctx) => {
       const key = String(a.company ?? "").trim();
       if (!key) throw new Error("company is required");
       const f = isUuid(key) ? `id=eq.${key}` : `slug=eq.${enc(term(key))}`;
@@ -504,11 +536,13 @@ const tools: Tool[] = [
         db(`messe_booths?select=edition_id,template,headline,body,cta_label,cta_url&company_id=eq.${c.id}&published=is.true`),
         db(`messe_media?select=kind,url,title,alt,product_id&company_id=eq.${c.id}&order=sort.asc&limit=30`),
       ]);
+      let people: any[] | undefined;
+      if (ctx?.token && ctx?.user) { try { people = ((await urpc(ctx, "messe_people_public", { p_company: c.id, p_limit: 20 })) ?? []).map(shapeCard); } catch { /* */ } }
       return {
-        found: true, company: shapeCompany(c),
+        found: true, company: shapeCompany(c), ...(people ? { people } : {}),
         products: products.map(({ company_id: _x, ...p }) => p),
         booths, media,
-        contact_note: "To contact this company, send an inquiry or meeting request from its booth page. The venue does not hand out personal contact details.",
+        contact_note: "people lists the business cards of this company's members, with email or phone where they made it public. Otherwise use send_contact_request or the booth page.",
       };
     },
   },
@@ -607,11 +641,11 @@ const tools: Tool[] = [
       type: "object", properties: { id: { type: "string", description: "Result id from search." } },
       required: ["id"], additionalProperties: false,
     },
-    run: async (a) => {
+    run: async (a, ctx) => {
       const [kind, id] = String(a.id ?? "").split(":");
       if (!isUuid(id ?? "")) throw new Error("unknown id");
       if (kind === "company") {
-        const d = await tools.find((t) => t.name === "get_company")!.run({ company: id });
+        const d = await tools.find((t) => t.name === "get_company")!.run({ company: id }, ctx);
         if (!d.found) throw new Error("not found");
         return { id: a.id, title: d.company.name, url: d.company.booth_url, text: JSON.stringify(d, null, 1), metadata: { type: "company" } };
       }
